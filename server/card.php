@@ -1,19 +1,19 @@
 <?php
 // OGGS live stats card: a PNG for the OGGS tile on orlandopb.com/fun. Shows downloads (the
-// stores' public user counts), how many countries OGGS is used in, and how many are playing now.
+// stores' public user counts) and how many are playing now.
 //
 // The counts come from the store listings and from the access log IONOS already keeps for this
 // domain (~/logs, IPs already truncated by IONOS). Only requests from geoguessr.com count: OGGS
 // 2.0+ calls ping.php every few minutes while GeoGuessr is open, and older versions reach this
-// server only for the Minecraft world and the userscript's boards, so before 2.0 the country and
-// playing-now numbers only see those players.
+// server only for the Minecraft world and the userscript's boards, so before 2.0 the
+// playing-now number only sees those players.
 //
 // ~/oggs_private/stats.sqlite keeps time, kind and country per request: no IP, client id or user
 // agent. Each row's id (which stops a log line being counted twice) is a hash salted with a
 // salt for that day, and the salts are deleted after SALT_KEEP, so old ids can't be traced back
 // to a network. Pings keep one row per network per day. "Playing now" is counted from the log
-// on each rebuild and not stored. Countries come from the iptoasn.com
-// ip2country table (public domain), refreshed monthly.
+// on each rebuild and not stored. Countries come from the iptoasn.com ip2country table (public
+// domain), refreshed monthly; they're still recorded but no longer shown on the card.
 //
 // The card is rebuilt at most every REFRESH seconds; in between the last PNG is served as is.
 declare(strict_types=1);
@@ -28,8 +28,7 @@ const DOMAIN = 'oggs.orlandopb.com';
 const CHROME_URL = 'https://chromewebstore.google.com/detail/oggs-orlandos-geoguessr-s/lbnadihehgfemijnjmabooamfnppkkpa';
 const FIREFOX_API = 'https://addons.mozilla.org/api/v5/addons/addon/oggs/';
 const EDGE_API = 'https://microsoftedge.microsoft.com/addons/getproductdetailsbycrxid/';
-const FONTS = ['/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
-  '/System/Library/Fonts/Supplemental/Arial Bold.ttf'];
+const FONT_DIR = __DIR__ . '/fonts'; // Inter, SIL Open Font License (fonts/Inter-LICENSE.txt)
 
 $home = getenv('OGGS_HOME') ?: dirname(__DIR__);
 $private = "$home/oggs_private";
@@ -258,78 +257,84 @@ function readStats(PDO $db): array {
     $r = kvGet($db, "users_$k");
     if ($r) $users[$label] = (int)$r['v'];
   }
-  $countries = $db->query("SELECT cc FROM events WHERE cc != '' GROUP BY cc ORDER BY COUNT(*) DESC")
-    ->fetchAll(PDO::FETCH_COLUMN);
-  return ['users' => $users, 'countries' => $countries];
+  return ['users' => $users];
 }
 
 // ---- drawing ----
 
 // The tile on orlandopb.com/fun shows this full-bleed (object-fit: cover) with the title over
 // its bottom third, at anything from about 1.1:1 (desktop) to 1.8:1 (phone). So it's 4:3, and
-// the stats sit in the band every crop keeps: the middle 88% across, 15-55% down.
+// the stats sit in the band every crop keeps: 13-87% across, 13-55% down.
+// British fields from above (the same patchwork every time) with a cream card on top: label,
+// downloads, and a "playing now" pill with a green live dot.
 // Drawn at twice the size and scaled down, which smooths GD's edges.
 function drawCard(array $s): string {
   $W = 1200; $H = 900; $k = 2;
-  $font = current(array_filter(FONTS, 'is_file'));
   $im = imagecreatetruecolor($W * $k, $H * $k);
+  imagealphablending($im, true);
+  drawFields($im, $W * $k, $H * $k);
 
-  // OGGS ocean blue, lighter at the top
-  for ($y = 0; $y < $H * $k; $y++) {
-    $f = $y / ($H * $k);
-    $c = imagecolorallocate($im, (int)(52 - 26 * $f), (int)(118 - 44 * $f), (int)(230 - 56 * $f));
-    imageline($im, 0, $y, $W * $k - 1, $y, $c);
-  }
+  $ink = imagecolorallocate($im, 22, 58, 38);
+  $label = imagecolorallocatealpha($im, 22, 58, 38, 30);
+  $cx = (int)($W / 2 * $k);
+  roundRect($im, 0.24 * $W * $k, 0.10 * $H * $k, 0.52 * $W * $k, 0.50 * $H * $k, 26 * $k, [243, 239, 230]);
 
-  // a faint globe rising from the bottom right
-  $gx = (int)(0.86 * $W * $k); $gy = (int)(0.98 * $H * $k); $gr = (int)(0.42 * $H * $k);
-  imagefilledellipse($im, $gx, $gy, 2 * $gr, 2 * $gr, imagecolorallocatealpha($im, 255, 255, 255, 118));
-  imagesetthickness($im, 3 * $k);
-  $line = imagecolorallocatealpha($im, 255, 255, 255, 108);
-  foreach ([0.35, 0.7] as $m) imageellipse($im, $gx, $gy, (int)(2 * $gr * $m), 2 * $gr, $line);
-  foreach ([-0.5, 0, 0.5] as $m) {
-    $dy = (int)($gr * $m);
-    $half = (int)sqrt($gr * $gr - $dy * $dy);
-    imageline($im, $gx - $half, $gy + $dy, $gx + $half, $gy + $dy, $line);
-  }
-  imagesetthickness($im, 1);
+  $bold = FONT_DIR . '/Inter-Bold.ttf';
+  $reg = FONT_DIR . '/Inter-Regular.ttf';
+  spaced($im, $bold, 24 * $k, $cx, (int)(0.165 * $H * $k), 'DOWNLOADS', 5 * $k, $label);
+  $n = short(array_sum($s['users']));
+  centered($im, $bold, fitSize($bold, 180 * $k, [$n], (int)(0.6 * $W * $k)), $cx, (int)(0.385 * $H * $k), $n, $ink);
 
+  // the live pill
+  $live = short($s['live']);
+  $size = 26 * $k; $h = 60 * $k; $gap = 10 * $k;
+  $w = 82 * $k + textWidth($bold, $size, $live) + $gap + textWidth($reg, $size, 'playing now');
+  $x = $cx - $w / 2; $y = 0.44 * $H * $k;
+  roundRect($im, $x, $y, $w, $h, $h / 2, [22, 58, 38]);
+  imagefilledellipse($im, (int)($x + 30 * $k), (int)($y + $h / 2), 16 * $k, 16 * $k, imagecolorallocate($im, 76, 217, 100));
   $white = imagecolorallocate($im, 255, 255, 255);
-  $soft = imagecolorallocate($im, 220, 232, 255);
-  $faint = imagecolorallocatealpha($im, 255, 255, 255, 96);
-  $green = imagecolorallocate($im, 76, 217, 100);
-
-  $cols = [
-    [short(array_sum($s['users'])), 'downloads'],
-    [(string)count($s['countries']), 'countries'],
-    [short($s['live']), 'playing now'],
-  ];
-  $left = 0.06 * $W; $colW = 0.88 * $W / count($cols);
-  $maxW = (int)(($colW - 50) * $k);
-  // one size per row, the largest that fits every column ("o " stands in for the live dot)
-  $bigSize = fitSize($font, 190 * $k, array_column($cols, 0), $maxW);
-  $labelSize = fitSize($font, 60 * $k, [...array_column($cols, 1), 'o playing now'], $maxW);
-  foreach ($cols as $i => [$big, $label]) {
-    $cx = (int)(($left + ($i + 0.5) * $colW) * $k);
-    centered($im, $font, $bigSize, $cx, 370 * $k, $big, $white);
-    centered($im, $font, $labelSize, $cx, 465 * $k, $label, $soft);
-    if ($i === 2) {
-      // a green "live" dot left of "playing now"
-      $d = 20 * $k;
-      $x = (int)($cx - textWidth($font, $labelSize, $label) / 2 - $d * 1.1);
-      imagefilledellipse($im, $x, (int)(465 * $k - $labelSize * 0.45), $d, $d, $green);
-    }
-    if ($i) {
-      $x = (int)(($left + $i * $colW) * $k);
-      imagefilledrectangle($im, $x - $k, 170 * $k, $x + $k, 480 * $k, $faint);
-    }
-  }
+  $base = (int)($y + $h / 2 + 10 * $k);
+  imagettftext($im, $size, 0, (int)($x + 52 * $k), $base, $white, $bold, $live);
+  imagettftext($im, $size, 0, (int)($x + 52 * $k + textWidth($bold, $size, $live) + $gap), $base, $white, $reg, 'playing now');
 
   $out = imagecreatetruecolor($W, $H);
   imagecopyresampled($out, $im, 0, 0, 0, 0, $W, $H, $W * $k, $H * $k);
   ob_start();
   imagepng($out, null, 9);
   return ob_get_clean();
+}
+
+// A 7x6 grid of fields with jittered corners and hedges between them. Seeded, so the
+// patchwork stays the same from one rebuild to the next.
+function drawFields(GdImage $im, int $w, int $h): void {
+  mt_srand(7);
+  $greens = [[118, 156, 92], [96, 128, 86], [140, 170, 100], [196, 186, 110], [128, 150, 80], [160, 180, 120]];
+  $nx = 7; $ny = 6; $pts = [];
+  for ($j = 0; $j <= $ny; $j++) for ($i = 0; $i <= $nx; $i++) {
+    $edge = $i == 0 || $j == 0 || $i == $nx || $j == $ny;
+    $pts[$j][$i] = [(int)(($i + ($edge ? 0 : mt_rand(-30, 30) / 100)) * $w / $nx),
+      (int)(($j + ($edge ? 0 : mt_rand(-30, 30) / 100)) * $h / $ny)];
+  }
+  $hedge = imagecolorallocate($im, 60, 90, 56);
+  imagesetthickness($im, 14);
+  for ($j = 0; $j < $ny; $j++) for ($i = 0; $i < $nx; $i++) {
+    $q = [...$pts[$j][$i], ...$pts[$j][$i + 1], ...$pts[$j + 1][$i + 1], ...$pts[$j + 1][$i]];
+    imagefilledpolygon($im, $q, imagecolorallocate($im, ...$greens[mt_rand(0, count($greens) - 1)]));
+    imagepolygon($im, $q, $hedge);
+  }
+  imagesetthickness($im, 1);
+  mt_srand();
+}
+
+// Solid rounded rectangle, all in canvas pixels.
+function roundRect(GdImage $im, float $x, float $y, float $w, float $h, float $r, array $rgb): void {
+  $c = imagecolorallocate($im, ...$rgb);
+  [$x, $y, $w, $h, $r] = array_map('intval', [$x, $y, $w, $h, $r]);
+  foreach ([[$x + $r, $y + $r], [$x + $w - $r, $y + $r], [$x + $r, $y + $h - $r], [$x + $w - $r, $y + $h - $r]] as [$cx, $cy]) {
+    imagefilledellipse($im, $cx, $cy, 2 * $r, 2 * $r, $c);
+  }
+  imagefilledrectangle($im, $x + $r, $y, $x + $w - $r, $y + $h, $c);
+  imagefilledrectangle($im, $x, $y + $r, $x + $w, $y + $h - $r, $c);
 }
 
 function textWidth(string $font, float $size, string $text): int {
@@ -346,6 +351,16 @@ function fitSize(string $font, float $size, array $texts, int $maxW): float {
 // Text centred on $cx with its baseline at $y.
 function centered(GdImage $im, string $font, float $size, int $cx, int $y, string $text, int $color): void {
   imagettftext($im, $size, 0, (int)($cx - textWidth($font, $size, $text) / 2), $y, $color, $font, $text);
+}
+
+// Centred and letter-spaced; GD has no letter-spacing, so one letter at a time.
+function spaced(GdImage $im, string $font, float $size, int $cx, int $y, string $text, float $gap, int $color): void {
+  $letters = str_split($text);
+  $x = $cx - (array_sum(array_map(fn($ch) => textWidth($font, $size, $ch), $letters)) + $gap * (count($letters) - 1)) / 2;
+  foreach ($letters as $ch) {
+    imagettftext($im, $size, 0, (int)$x, $y, $color, $font, $ch);
+    $x += textWidth($font, $size, $ch) + $gap;
+  }
 }
 
 function short(int $n): string {
