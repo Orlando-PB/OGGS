@@ -15,7 +15,8 @@
 // on each rebuild and not stored. Countries come from the iptoasn.com ip2country table (public
 // domain), refreshed monthly; they're still recorded but no longer shown on the card.
 //
-// The card is rebuilt at most every REFRESH seconds; in between the last PNG is served as is.
+// The card is rebuilt at most every REFRESH seconds, after the response; in between the last
+// PNG is served as is.
 declare(strict_types=1);
 
 const REFRESH = 60;
@@ -34,32 +35,50 @@ $home = getenv('OGGS_HOME') ?: dirname(__DIR__);
 $private = "$home/oggs_private";
 $png = "$private/card.png";
 
-if (!is_file($png) || time() - filemtime($png) >= REFRESH) {
-  // One rebuild at a time; anyone else gets the previous card.
-  $lock = fopen("$private/card.lock", 'c');
-  if ($lock && flock($lock, LOCK_EX | LOCK_NB)) {
-    set_time_limit(120);
-    try {
-      $db = openDb("$private/stats.sqlite");
-      $cfg = @include "$private/config.php";
-      refreshGeo($db);
-      $live = ingestLogs($db, "$home/logs");
-      refreshStores($db, is_array($cfg) ? (string)($cfg['EDGE_ID'] ?? '') : '');
-      file_put_contents("$png.tmp", drawCard(readStats($db) + ['live' => $live]));
-      rename("$png.tmp", $png);
-    } catch (Throwable $e) {
-      error_log('card.php: ' . $e->getMessage());
-      touch($png); // back off for REFRESH instead of retrying on every request
-    }
-    flock($lock, LOCK_UN);
-  }
+// The last card goes out straight away and a stale one is rebuilt after the response, so a
+// visitor never waits on the rebuild (log parsing, store listings). Only the very first
+// request, with no card yet, waits for one.
+if (is_file($png)) {
+  sendCard($png);
+  if (time() - filemtime($png) >= REFRESH) rebuildCard($home, $private, $png);
+} else {
+  rebuildCard($home, $private, $png);
+  if (is_file($png)) sendCard($png);
 }
 
-if (PHP_SAPI === 'cli') exit;
-header('Content-Type: image/png');
-header('Cache-Control: public, max-age=60');
-header('Access-Control-Allow-Origin: *');
-readfile($png);
+function sendCard(string $png): void {
+  if (PHP_SAPI === 'cli') return;
+  header('Content-Type: image/png');
+  header('Cache-Control: public, max-age=60');
+  header('Access-Control-Allow-Origin: *');
+  header('Content-Length: ' . filesize($png));
+  header('Connection: close');
+  readfile($png);
+  // end the response here; the rebuild (if any) carries on without the visitor
+  ignore_user_abort(true);
+  if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
+  else { while (ob_get_level()) ob_end_flush(); flush(); }
+}
+
+function rebuildCard(string $home, string $private, string $png): void {
+  // One rebuild at a time; anyone else gets the previous card.
+  $lock = fopen("$private/card.lock", 'c');
+  if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) return;
+  set_time_limit(120);
+  try {
+    $db = openDb("$private/stats.sqlite");
+    $cfg = @include "$private/config.php";
+    refreshGeo($db);
+    $live = ingestLogs($db, "$home/logs");
+    refreshStores($db, is_array($cfg) ? (string)($cfg['EDGE_ID'] ?? '') : '');
+    file_put_contents("$png.tmp", drawCard(readStats($db) + ['live' => $live]));
+    rename("$png.tmp", $png);
+  } catch (Throwable $e) {
+    error_log('card.php: ' . $e->getMessage());
+    if (is_file($png)) touch($png); // back off for REFRESH instead of retrying on every request
+  }
+  flock($lock, LOCK_UN);
+}
 
 function openDb(string $path): PDO {
   $db = new PDO("sqlite:$path");
