@@ -35,6 +35,15 @@ $home = getenv('OGGS_HOME') ?: dirname(__DIR__);
 $private = "$home/oggs_private";
 $png = "$private/card.png";
 
+// ?part=bg is just the fields, drawn once: the tile shows it at once and the stats card fades
+// in over it, so the card seems to animate in rather than appear late.
+if (($_GET['part'] ?? '') === 'bg') {
+  $bg = "$private/card-bg.png";
+  if (!is_file($bg)) file_put_contents($bg, drawBackground());
+  sendCard($bg, 86400);
+  exit;
+}
+
 // The last card goes out straight away and a stale one is rebuilt after the response, so a
 // visitor never waits on the rebuild (log parsing, store listings). Only the very first
 // request, with no card yet, waits for one.
@@ -46,10 +55,10 @@ if (is_file($png)) {
   if (is_file($png)) sendCard($png);
 }
 
-function sendCard(string $png): void {
+function sendCard(string $png, int $maxAge = 60): void {
   if (PHP_SAPI === 'cli') return;
   header('Content-Type: image/png');
-  header('Cache-Control: public, max-age=60');
+  header("Cache-Control: public, max-age=$maxAge");
   header('Access-Control-Allow-Origin: *');
   header('Content-Length: ' . filesize($png));
   header('Connection: close');
@@ -287,6 +296,17 @@ function readStats(PDO $db): array {
 // British fields from above (the same patchwork every time) with a cream card on top: label,
 // downloads, and a "playing now" pill with a green live dot.
 // Drawn at twice the size and scaled down, which smooths GD's edges.
+function drawBackground(): string {
+  $W = 1200; $H = 900; $k = 2;
+  $im = imagecreatetruecolor($W * $k, $H * $k);
+  drawFields($im, $W * $k, $H * $k);
+  $out = imagecreatetruecolor($W, $H);
+  imagecopyresampled($out, $im, 0, 0, 0, 0, $W, $H, $W * $k, $H * $k);
+  ob_start();
+  imagepng($out, null, 9);
+  return ob_get_clean();
+}
+
 function drawCard(array $s): string {
   $W = 1200; $H = 900; $k = 2;
   $im = imagecreatetruecolor($W * $k, $H * $k);
