@@ -51,7 +51,7 @@ const MODES = [
   ],
 ];
 // per client, per rolling 24 h
-const CAPS = ['normal' => 100, 'hq' => 10];
+const CAPS = ['normal' => 10, 'hq' => 2];
 // With the code the limit is a spend instead: CODE_BUDGET a day per client at these rough
 // per-round costs (USD), under a ceiling per mode so a bad estimate can't run away.
 const COST = ['normal' => 0.009, 'hq' => 0.055];
