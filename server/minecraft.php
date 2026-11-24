@@ -55,12 +55,12 @@ const CAPS = ['normal' => 10, 'hq' => 2];
 // With the code the limit is a spend instead: CODE_BUDGET a day per client at these rough
 // per-round costs (USD), under a ceiling per mode so a bad estimate can't run away.
 const COST = ['normal' => 0.009, 'hq' => 0.055];
-const CODE_BUDGET = 6.5;
-const CODE_CAPS = ['normal' => 800, 'hq' => 70];
+const CODE_BUDGET = 1.5;
+const CODE_CAPS = ['normal' => 100, 'hq' => 15];
 // per IP address
-const IP_CAPS = ['normal' => 900, 'hq' => 100];
+const IP_CAPS = ['normal' => 30, 'hq' => 6];
 // everyone together
-const GLOBAL_CAPS = ['normal' => 1500, 'hq' => 200];
+const GLOBAL_CAPS = ['normal' => 150, 'hq' => 20];
 const DAY = 86400;
 // after the API says the account is out of credit, or only over its rate limit
 const PAUSE = 900;
