@@ -1007,12 +1007,15 @@ section.flat .status:empty { display: none; }
   // The current round is the game token plus how many times the guess map has appeared.
   // GeoGuessr's round counter markup keeps changing, so it isn't read. The map can blink out
   // for a moment mid-round, so it only counts as gone after GONE_MS.
+  // The map is checked on every roundKey() call as well as on the timer, so a new round's key
+  // is there the moment its map is. A key read from the timer alone lagged up to 200 ms, and
+  // scripts briefly treated the new round as the old one (scratch showed it through old holes).
   const GONE_MS = 1000;
   let entries = 0;
   let entryToken = null;
   let hadMap = false;
   let goneSince = 0;
-  setInterval(() => {
+  function watchMap() {
     const token = context()?.token ?? null;
     const hasMap = !!ggs.maps.guessMapElement();
     if (token !== entryToken) {
@@ -1031,8 +1034,13 @@ section.flat .status:empty { display: none; }
       goneSince ||= Date.now();
       if (Date.now() - goneSince > GONE_MS) hadMap = false;
     }
-  }, 200);
-  const roundKey = () => `${context()?.token}|${entries}`;
+  }
+  setInterval(watchMap, 200);
+  const currentKey = () => `${context()?.token}|${entries}`;
+  const roundKey = () => {
+    watchMap();
+    return currentKey();
+  };
 
   // The guess map coming back is a new round, except in a duel the player has already guessed
   // in. There it's back from spectating the other player, so the round only moves on once the
@@ -1049,14 +1057,16 @@ section.flat .status:empty { display: none; }
     if (held) return;
     holding = false;
     entries++;
-    ggs.debug(`round key ${roundKey()}`);
+    ggs.debug(`round key ${currentKey()}`);
   }
 
   // The round the player guessed in: { key, n } (n is the duel round, when known).
   let guessedIn = null;
+  // watchMap() (through onMap) uses isGuessed, which reads the key without checking the map again.
+  const isGuessed = () => guessedIn?.key === currentKey();
   const guessed = () => guessedIn?.key === roundKey();
   function sameGuessedRound() {
-    if (!guessed() || guessedIn.n == null) return false;
+    if (!isGuessed() || guessedIn.n == null) return false;
     if (!streetViewSpot()) return Date.now() - backAt < UNSURE_MS;
     return spotRound() === guessedIn.n;
   }
@@ -3660,7 +3670,7 @@ section.flat .status:empty { display: none; }
 
 // ==================== src/core/view.js ============================================
 // View modes, shared by the scripts that change how Street View looks. One animation-frame
-// loop, running only while something uses it, keeps effects and masks on the current panorama
+// loop, running only while something uses it, keeps effects and sheets on the current panorama
 // (GeoGuessr swaps it) and the guess map (it grows on hover).
 //   ggs.view.effect(owner, { filter, transform } | null): CSS on the panorama's picture
 //     (Google's .gm-style layer), so the HUD and guess map are never touched. transform may be
@@ -3672,8 +3682,8 @@ section.flat .status:empty { display: none; }
 //     part swallows clicks, wheel and drags. The holes let them through.
 //   ggs.view.mirror(owner, flips | null) and ggs.view.copyEvent(e, change): see core/mirror.js.
 //   ggs.view.shape.rect / circle / poly build that path data.
-//   ggs.view.pinPano(el) / unpinPano(el): the panorama as its own stacking layer while
-//     something sits in it (counted, shared with the masks).
+//   ggs.view.place(host, { screen, draw(moved) }) -> { stop() }: keeps an element of your own
+//     in the panorama on screen (or on the page) every frame, as masks are. scratch uses it.
 //   guessArea() is the guess map's rect with its Guess button (null outside a round).
 //   lastTile() is when the last Street View tile reached the screen (performance.now()).
 (() => {
@@ -3819,7 +3829,6 @@ section.flat .status:empty { display: none; }
   });
 
   // ---- masks ----
-  const masks = new Set();
   const LOOKS = {
     // Cream paper with a faint dot grid and an ink edge with a hard shadow, like the popup.
     paper: {
@@ -3881,58 +3890,65 @@ section.flat .status:empty { display: none; }
               stroke-width="${look.width}" stroke-linejoin="round"/>
       </svg>`,
     );
-    const m = { last: null, pano: null };
-    function unpin() {
-      if (m.pano) unpinPano(m.pano);
-      m.pano = null;
-    }
-
-    function moveInto(parent) {
-      unpin();
-      parent.append(host);
-      m.last = null;
-      if (!screen) {
-        m.pano = parent;
-        pinPano(parent);
-      }
-    }
-
-    function drawHoles() {
+    let last = null;
+    function drawHoles(moved) {
       const w = host.clientWidth;
       const h = host.clientHeight;
       const holes = cut(w, h);
       host.hidden = holes === null;
       // The outer edge is 20px past the box so its stroke is off screen. Only the holes' edges show.
       const d = holes === null ? '' : `M-20 -20H${w + 20}V${h + 20}H-20Z${holes}`;
-      if (d === m.last) return;
-      m.last = d;
+      if (d === last && !moved) return;
+      last = d;
       for (const p of root.querySelectorAll('path')) p.setAttribute('d', d);
     }
+    return place(host, { screen, draw: drawHoles });
+  }
 
-    m.draw = () => {
+  // ---- placing a sheet ----
+  // Keeps host in the panorama on screen (or on the page, for a screen sheet), checked every
+  // animation frame. A new panorama gets its sheet in the frame it first paints, so a new
+  // round or a swapped panorama never shows uncovered. draw(moved) then runs every frame the
+  // sheet is on the page; moved is true when it has just been put somewhere new.
+  // place(host, { screen, draw }) -> { stop() }
+  const sheets = new Set();
+  function place(host, { screen = false, draw }) {
+    const s = { pano: null };
+    function unpin() {
+      if (s.pano) unpinPano(s.pano);
+      s.pano = null;
+    }
+    s.frame = () => {
       const parent = screen ? document.body : panoElement();
       if (!parent) {
         host.remove();
         unpin();
         return;
       }
-      if (host.parentElement !== parent) moveInto(parent);
-      drawHoles();
+      const moved = host.parentElement !== parent;
+      if (moved) {
+        unpin();
+        parent.append(host);
+        if (!screen) {
+          s.pano = parent;
+          pinPano(parent);
+        }
+      }
+      draw?.(moved);
     };
-
-    masks.add(m);
+    sheets.add(s);
     run();
     return {
       stop() {
-        masks.delete(m);
+        sheets.delete(s);
         host.remove();
         unpin();
       },
     };
   }
 
-  // A panorama with pano masks in it becomes its own stacking layer, so the sheets' z-index
-  // stays inside it and GeoGuessr's HUD keeps drawing above them. Masks share it: its own
+  // A panorama with sheets in it becomes its own stacking layer, so their z-index stays
+  // inside it and GeoGuessr's HUD keeps drawing above them. Sheets share it: its own
   // isolation and position come back when the last one leaves.
   // panorama element -> { count, saved }
   const pinned = new Map();
@@ -3958,11 +3974,11 @@ section.flat .status:empty { display: none; }
       raf = 0;
       try {
         paint(now);
-        for (const m of masks) m.draw();
+        for (const s of sheets) s.frame();
       } catch (err) {
         ggs.log('view update failed', err);
       }
-      if (effects.size || masks.size) raf = requestAnimationFrame(frame);
+      if (effects.size || sheets.size) raf = requestAnimationFrame(frame);
       else release();
     };
     raf = requestAnimationFrame(frame);
@@ -3976,8 +3992,7 @@ section.flat .status:empty { display: none; }
     script,
     mask,
     shape,
-    pinPano,
-    unpinPano,
+    place,
     ...ggs.viewMirror,
   };
 })();
@@ -10181,7 +10196,10 @@ section.flat .status:empty { display: none; }
       else if (step === 'show') showBar(r, now);
     }
 
-    const covered = () => !round || round.key !== ggs.game.roundKey() || step !== 'show';
+    // Covered whenever it isn't surely this round's show time, including with no guess map, so
+    // a round that starts showing before its map is up stays covered.
+    const covered = () =>
+      !round || !ggs.maps.guessMapElement() || round.key !== ggs.game.roundKey() || step !== 'show';
     const mask = ggs.view.mask({ over: 'pano', look: 'paper', cut: () => (covered() ? '' : null) });
     const run = () => {
       tick();
@@ -11547,8 +11565,8 @@ section.flat .status:empty { display: none; }
   function start(cfg) {
     let amount = cfg.amount ?? 6;
     let round = null;
-    let pano = null;
     let drag = null;
+    let shut = true; // whole foil, no holes: outside a round
     const host = document.createElement('div');
     host.setAttribute('data-ggs-view', '');
     host.style.cssText = 'all: initial; position: absolute; inset: 0; display: block; z-index: 2147483000;';
@@ -11586,7 +11604,7 @@ section.flat .status:empty { display: none; }
       g.strokeStyle = '#000';
       g.lineCap = g.lineJoin = 'round';
       g.lineWidth = 2 * BRUSH;
-      for (const s of round.strokes) line(s);
+      if (!shut) for (const s of round.strokes) line(s);
       meter();
     }
     const save = () => {
@@ -11619,7 +11637,7 @@ section.flat .status:empty { display: none; }
       return [e.clientX - b.left, e.clientY - b.top];
     };
     canvas.addEventListener('pointerdown', e => {
-      if (e.button !== 0 || round.used >= 1) return;
+      if (e.button !== 0 || shut || round.used >= 1) return;
       canvas.setPointerCapture(e.pointerId);
       const [x, y] = at(e);
       const w = host.clientWidth;
@@ -11660,19 +11678,11 @@ section.flat .status:empty { display: none; }
       });
     }
 
-    // ---- placement: on the panorama during a round, nowhere otherwise ----
-    function unpin() {
-      if (pano) ggs.view.unpinPano(pano);
-      pano = null;
-    }
-    // the panorama becomes its own stacking layer, so the foil stays under GeoGuessr's HUD;
-    // shared with view masks, so whichever leaves last puts its style back
-    function pin(el) {
-      unpin();
-      el.append(host);
-      pano = el;
-      ggs.view.pinPano(el);
-    }
+    // ---- placement ----
+    // core/view.js keeps the foil in the panorama every frame, as it does the masks. Without a
+    // guess map (between rounds, or a moment's blink) it's whole foil, holes put back only once
+    // the map is up again. The round key is read in the same frame the map comes back, so a new
+    // round gets fresh foil before it's ever drawn uncovered.
     const resized = () => {
       const dpr = devicePixelRatio || 1;
       return (
@@ -11680,28 +11690,24 @@ section.flat .status:empty { display: none; }
         canvas.height !== Math.round(host.clientHeight * dpr)
       );
     };
-    function tick() {
-      const el = ggs.maps.guessMapElement() ? ggs.view.panoElement() : null;
-      if (!el) {
-        host.remove();
-        unpin();
-        return;
-      }
+    function frame() {
+      const nowShut = !ggs.maps.guessMapElement();
       const key = ggs.game.roundKey();
       if (round?.key !== key) newRound(key);
-      if (host.parentElement !== el) pin(el);
-      if (resized()) redraw();
+      if (nowShut !== shut) {
+        if (drag) save();
+        shut = nowShut;
+        drag = null;
+        redraw();
+      } else if (resized()) redraw();
     }
-    const timer = setInterval(tick, 150);
-    tick();
+    const placed = ggs.view.place(host, { draw: frame });
 
     return {
       // Switching off clears the saved scratches, so switching on again gives fresh foil.
       // A reload never calls stop, so it keeps them.
       stop() {
-        clearInterval(timer);
-        host.remove();
-        unpin();
+        placed.stop();
         ggs.store.set(KEY, null);
       },
       update(next) {

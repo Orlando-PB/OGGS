@@ -153,6 +153,19 @@ test('standard game: the round location is the current round', async () => {
   assert.deepEqual(await locationNow(page, game), OKINAWA);
 });
 
+// Scratch card showed the new round through the last round's holes: the key only moved on with
+// the 200 ms timer, so a script reading it as the map came back still got the old round.
+test('the round key moves on the moment the guess map comes back, not on the next timer tick', async () => {
+  const { page, maps, game } = standardPage(standard(1));
+  await page.tick(300);
+  const first = game.roundKey();
+  maps.state.map = false;
+  await page.tick(2000);
+  assert.equal(game.roundKey(), first, 'no new round between rounds');
+  maps.state.map = true;
+  assert.notEqual(game.roundKey(), first);
+});
+
 test('standard game: game data still on the last round at round start is waited out', async () => {
   const { page, maps, game, state } = standardPage(standard(1));
   maps.state.spot = VIENNA;

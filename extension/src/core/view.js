@@ -1,5 +1,5 @@
 // View modes, shared by the scripts that change how Street View looks. One animation-frame
-// loop, running only while something uses it, keeps effects and masks on the current panorama
+// loop, running only while something uses it, keeps effects and sheets on the current panorama
 // (GeoGuessr swaps it) and the guess map (it grows on hover).
 //   ggs.view.effect(owner, { filter, transform } | null): CSS on the panorama's picture
 //     (Google's .gm-style layer), so the HUD and guess map are never touched. transform may be
@@ -11,8 +11,8 @@
 //     part swallows clicks, wheel and drags. The holes let them through.
 //   ggs.view.mirror(owner, flips | null) and ggs.view.copyEvent(e, change): see core/mirror.js.
 //   ggs.view.shape.rect / circle / poly build that path data.
-//   ggs.view.pinPano(el) / unpinPano(el): the panorama as its own stacking layer while
-//     something sits in it (counted, shared with the masks).
+//   ggs.view.place(host, { screen, draw(moved) }) -> { stop() }: keeps an element of your own
+//     in the panorama on screen (or on the page) every frame, as masks are. scratch uses it.
 //   guessArea() is the guess map's rect with its Guess button (null outside a round).
 //   lastTile() is when the last Street View tile reached the screen (performance.now()).
 (() => {
@@ -158,7 +158,6 @@
   });
 
   // ---- masks ----
-  const masks = new Set();
   const LOOKS = {
     // Cream paper with a faint dot grid and an ink edge with a hard shadow, like the popup.
     paper: {
@@ -220,58 +219,65 @@
               stroke-width="${look.width}" stroke-linejoin="round"/>
       </svg>`,
     );
-    const m = { last: null, pano: null };
-    function unpin() {
-      if (m.pano) unpinPano(m.pano);
-      m.pano = null;
-    }
-
-    function moveInto(parent) {
-      unpin();
-      parent.append(host);
-      m.last = null;
-      if (!screen) {
-        m.pano = parent;
-        pinPano(parent);
-      }
-    }
-
-    function drawHoles() {
+    let last = null;
+    function drawHoles(moved) {
       const w = host.clientWidth;
       const h = host.clientHeight;
       const holes = cut(w, h);
       host.hidden = holes === null;
       // The outer edge is 20px past the box so its stroke is off screen. Only the holes' edges show.
       const d = holes === null ? '' : `M-20 -20H${w + 20}V${h + 20}H-20Z${holes}`;
-      if (d === m.last) return;
-      m.last = d;
+      if (d === last && !moved) return;
+      last = d;
       for (const p of root.querySelectorAll('path')) p.setAttribute('d', d);
     }
+    return place(host, { screen, draw: drawHoles });
+  }
 
-    m.draw = () => {
+  // ---- placing a sheet ----
+  // Keeps host in the panorama on screen (or on the page, for a screen sheet), checked every
+  // animation frame. A new panorama gets its sheet in the frame it first paints, so a new
+  // round or a swapped panorama never shows uncovered. draw(moved) then runs every frame the
+  // sheet is on the page; moved is true when it has just been put somewhere new.
+  // place(host, { screen, draw }) -> { stop() }
+  const sheets = new Set();
+  function place(host, { screen = false, draw }) {
+    const s = { pano: null };
+    function unpin() {
+      if (s.pano) unpinPano(s.pano);
+      s.pano = null;
+    }
+    s.frame = () => {
       const parent = screen ? document.body : panoElement();
       if (!parent) {
         host.remove();
         unpin();
         return;
       }
-      if (host.parentElement !== parent) moveInto(parent);
-      drawHoles();
+      const moved = host.parentElement !== parent;
+      if (moved) {
+        unpin();
+        parent.append(host);
+        if (!screen) {
+          s.pano = parent;
+          pinPano(parent);
+        }
+      }
+      draw?.(moved);
     };
-
-    masks.add(m);
+    sheets.add(s);
     run();
     return {
       stop() {
-        masks.delete(m);
+        sheets.delete(s);
         host.remove();
         unpin();
       },
     };
   }
 
-  // A panorama with pano masks in it becomes its own stacking layer, so the sheets' z-index
-  // stays inside it and GeoGuessr's HUD keeps drawing above them. Masks share it: its own
+  // A panorama with sheets in it becomes its own stacking layer, so their z-index stays
+  // inside it and GeoGuessr's HUD keeps drawing above them. Sheets share it: its own
   // isolation and position come back when the last one leaves.
   // panorama element -> { count, saved }
   const pinned = new Map();
@@ -297,11 +303,11 @@
       raf = 0;
       try {
         paint(now);
-        for (const m of masks) m.draw();
+        for (const s of sheets) s.frame();
       } catch (err) {
         ggs.log('view update failed', err);
       }
-      if (effects.size || masks.size) raf = requestAnimationFrame(frame);
+      if (effects.size || sheets.size) raf = requestAnimationFrame(frame);
       else release();
     };
     raf = requestAnimationFrame(frame);
@@ -315,8 +321,7 @@
     script,
     mask,
     shape,
-    pinPano,
-    unpinPano,
+    place,
     ...ggs.viewMirror,
   };
 })();

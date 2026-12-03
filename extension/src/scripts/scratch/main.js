@@ -81,8 +81,8 @@
   function start(cfg) {
     let amount = cfg.amount ?? 6;
     let round = null;
-    let pano = null;
     let drag = null;
+    let shut = true; // whole foil, no holes: outside a round
     const host = document.createElement('div');
     host.setAttribute('data-ggs-view', '');
     host.style.cssText = 'all: initial; position: absolute; inset: 0; display: block; z-index: 2147483000;';
@@ -120,7 +120,7 @@
       g.strokeStyle = '#000';
       g.lineCap = g.lineJoin = 'round';
       g.lineWidth = 2 * BRUSH;
-      for (const s of round.strokes) line(s);
+      if (!shut) for (const s of round.strokes) line(s);
       meter();
     }
     const save = () => {
@@ -153,7 +153,7 @@
       return [e.clientX - b.left, e.clientY - b.top];
     };
     canvas.addEventListener('pointerdown', e => {
-      if (e.button !== 0 || round.used >= 1) return;
+      if (e.button !== 0 || shut || round.used >= 1) return;
       canvas.setPointerCapture(e.pointerId);
       const [x, y] = at(e);
       const w = host.clientWidth;
@@ -194,19 +194,11 @@
       });
     }
 
-    // ---- placement: on the panorama during a round, nowhere otherwise ----
-    function unpin() {
-      if (pano) ggs.view.unpinPano(pano);
-      pano = null;
-    }
-    // the panorama becomes its own stacking layer, so the foil stays under GeoGuessr's HUD;
-    // shared with view masks, so whichever leaves last puts its style back
-    function pin(el) {
-      unpin();
-      el.append(host);
-      pano = el;
-      ggs.view.pinPano(el);
-    }
+    // ---- placement ----
+    // core/view.js keeps the foil in the panorama every frame, as it does the masks. Without a
+    // guess map (between rounds, or a moment's blink) it's whole foil, holes put back only once
+    // the map is up again. The round key is read in the same frame the map comes back, so a new
+    // round gets fresh foil before it's ever drawn uncovered.
     const resized = () => {
       const dpr = devicePixelRatio || 1;
       return (
@@ -214,28 +206,24 @@
         canvas.height !== Math.round(host.clientHeight * dpr)
       );
     };
-    function tick() {
-      const el = ggs.maps.guessMapElement() ? ggs.view.panoElement() : null;
-      if (!el) {
-        host.remove();
-        unpin();
-        return;
-      }
+    function frame() {
+      const nowShut = !ggs.maps.guessMapElement();
       const key = ggs.game.roundKey();
       if (round?.key !== key) newRound(key);
-      if (host.parentElement !== el) pin(el);
-      if (resized()) redraw();
+      if (nowShut !== shut) {
+        if (drag) save();
+        shut = nowShut;
+        drag = null;
+        redraw();
+      } else if (resized()) redraw();
     }
-    const timer = setInterval(tick, 150);
-    tick();
+    const placed = ggs.view.place(host, { draw: frame });
 
     return {
       // Switching off clears the saved scratches, so switching on again gives fresh foil.
       // A reload never calls stop, so it keeps them.
       stop() {
-        clearInterval(timer);
-        host.remove();
-        unpin();
+        placed.stop();
         ggs.store.set(KEY, null);
       },
       update(next) {

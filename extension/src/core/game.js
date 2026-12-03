@@ -76,12 +76,15 @@
   // The current round is the game token plus how many times the guess map has appeared.
   // GeoGuessr's round counter markup keeps changing, so it isn't read. The map can blink out
   // for a moment mid-round, so it only counts as gone after GONE_MS.
+  // The map is checked on every roundKey() call as well as on the timer, so a new round's key
+  // is there the moment its map is. A key read from the timer alone lagged up to 200 ms, and
+  // scripts briefly treated the new round as the old one (scratch showed it through old holes).
   const GONE_MS = 1000;
   let entries = 0;
   let entryToken = null;
   let hadMap = false;
   let goneSince = 0;
-  setInterval(() => {
+  function watchMap() {
     const token = context()?.token ?? null;
     const hasMap = !!ggs.maps.guessMapElement();
     if (token !== entryToken) {
@@ -100,8 +103,13 @@
       goneSince ||= Date.now();
       if (Date.now() - goneSince > GONE_MS) hadMap = false;
     }
-  }, 200);
-  const roundKey = () => `${context()?.token}|${entries}`;
+  }
+  setInterval(watchMap, 200);
+  const currentKey = () => `${context()?.token}|${entries}`;
+  const roundKey = () => {
+    watchMap();
+    return currentKey();
+  };
 
   // The guess map coming back is a new round, except in a duel the player has already guessed
   // in. There it's back from spectating the other player, so the round only moves on once the
@@ -118,14 +126,16 @@
     if (held) return;
     holding = false;
     entries++;
-    ggs.debug(`round key ${roundKey()}`);
+    ggs.debug(`round key ${currentKey()}`);
   }
 
   // The round the player guessed in: { key, n } (n is the duel round, when known).
   let guessedIn = null;
+  // watchMap() (through onMap) uses isGuessed, which reads the key without checking the map again.
+  const isGuessed = () => guessedIn?.key === currentKey();
   const guessed = () => guessedIn?.key === roundKey();
   function sameGuessedRound() {
-    if (!guessed() || guessedIn.n == null) return false;
+    if (!isGuessed() || guessedIn.n == null) return false;
     if (!streetViewSpot()) return Date.now() - backAt < UNSURE_MS;
     return spotRound() === guessedIn.n;
   }

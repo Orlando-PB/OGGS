@@ -95,7 +95,10 @@
       else if (step === 'show') showBar(r, now);
     }
 
-    const covered = () => !round || round.key !== ggs.game.roundKey() || step !== 'show';
+    // Covered whenever it isn't surely this round's show time, including with no guess map, so
+    // a round that starts showing before its map is up stays covered.
+    const covered = () =>
+      !round || !ggs.maps.guessMapElement() || round.key !== ggs.game.roundKey() || step !== 'show';
     const mask = ggs.view.mask({ over: 'pano', look: 'paper', cut: () => (covered() ? '' : null) });
     const run = () => {
       tick();
