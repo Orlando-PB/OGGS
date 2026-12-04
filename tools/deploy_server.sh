@@ -1,45 +1,47 @@
 #!/bin/sh
-# Uploads everything oggs.orlandopb.com serves to the IONOS webspace (~/oggs):
-#   server/                                 minecraft.php and the Apache/PHP config
-#   extension/src/scripts/draw-guess/app/   the drawing board, loaded by the userscript
-#   extension/src/scripts/flag-guess/app/   the flag board, loaded by the userscript
-#   extension/src/scripts/jack-guess/app/   the Guess on Jack board, loaded by the userscript
+# Deploys oggs.orlandopb.com to the Pi (~/oggs): the FastAPI app in server/ runs in Docker
+# (server/compose.yml) and serves these as static files for the userscript, at the same paths:
+#   extension/src/scripts/draw-guess/app/   the drawing board
+#   extension/src/scripts/flag-guess/app/   the flag board
+#   extension/src/scripts/jack-guess/app/   the Guess on Jack board
 #   extension/src/scripts/in-country/rows.js  country rows, loaded by the Guess on Jack board
-#   extension/src/scripts/lying-signs/      worker.js and vendor/, loaded by the userscript
+#   extension/src/scripts/lying-signs/      worker.js and vendor/, the sign reader
 #   userscript/oggs.user.js                 the userscript's install/update URL
 # Only files git tracks (or has staged) are uploaded, as they are on disk: they're copied to a
-# temp folder first, so untracked local files in these folders never reach the server.
-# The first time, seeds ~/oggs_private/config.php from .env. Usage: tools/deploy_server.sh
+# temp folder first, so untracked local files never reach the server.
+# The first time, seeds ~/oggs/data/config.env from .env.
+# Usage: tools/deploy_server.sh   (OGGS_HOST=pi-remote tools/deploy_server.sh away from home)
 set -e
+host=${OGGS_HOST:-pi}
 cd "$(dirname "$0")/.."
 root=$(pwd)
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 git ls-files -- server extension/src/scripts extension/icons userscript |
   while read -r f; do [ -e "$f" ] && echo "$f"; done |
-  rsync -a --files-from=- ./ "$stage/"
-cd "$stage"
-ssh ionos 'mkdir -p ~/oggs/src/scripts/draw-guess ~/oggs/src/scripts/flag-guess ~/oggs/src/scripts/jack-guess ~/oggs/src/scripts/in-country \
-  ~/oggs/src/scripts/lying-signs ~/oggs/icons ~/oggs_private && chmod 700 ~/oggs_private'
-rsync -az --delete --exclude .DS_Store \
-  --exclude src/ --exclude oggs.user.js --exclude icon-128.png --exclude icons/ \
-  server/ ionos:~/oggs/
-rsync -az --delete --exclude .DS_Store extension/src/scripts/draw-guess/app ionos:~/oggs/src/scripts/draw-guess/
-rsync -az --delete --exclude .DS_Store extension/src/scripts/flag-guess/app ionos:~/oggs/src/scripts/flag-guess/
-rsync -az --delete --exclude .DS_Store extension/src/scripts/jack-guess/app ionos:~/oggs/src/scripts/jack-guess/
-scp -q extension/src/scripts/in-country/rows.js ionos:~/oggs/src/scripts/in-country/
-rsync -az --delete --exclude .DS_Store --include='worker.js' --include='vendor/***' --exclude='*' \
-  extension/src/scripts/lying-signs/ ionos:~/oggs/src/scripts/lying-signs/
-scp -q userscript/oggs.user.js extension/icons/icon-128.png ionos:~/oggs/
-# the panel header icon (ggs.extBase + 'icons/')
-scp -q extension/icons/icon-128.png ionos:~/oggs/icons/
-if ! ssh ionos 'test -f ~/oggs_private/config.php'; then
-  key=$(sed -n 's/^OPENAI_API_KEY=//p' "$root/.env")
-  gkey=$(sed -n 's/^GEMINI_API_KEY=//p' "$root/.env")
-  code=$(sed -n 's/^HQ_CODE=//p' "$root/.env")
-  printf "<?php\nreturn ['OPENAI_API_KEY' => '%s', 'GEMINI_API_KEY' => '%s', 'HQ_CODE' => '%s'];\n" \
-    "$key" "$gkey" "$code" |
-    ssh ionos 'cat > ~/oggs_private/config.php && chmod 600 ~/oggs_private/config.php'
-  echo "seeded ~/oggs_private/config.php from .env"
+  rsync -a --files-from=- ./ "$stage/repo/"
+
+# the web root, laid out as the userscript asks for it
+pub="$stage/public"
+s="$stage/repo/extension/src/scripts"
+mkdir -p "$pub/src/scripts/in-country" "$pub/src/scripts/lying-signs" "$pub/icons"
+cp -R "$stage/repo/server/public/." "$pub/"
+for a in draw-guess flag-guess jack-guess; do mkdir -p "$pub/src/scripts/$a" && cp -R "$s/$a/app" "$pub/src/scripts/$a/"; done
+cp "$s/in-country/rows.js" "$pub/src/scripts/in-country/"
+cp -R "$s/lying-signs/worker.js" "$s/lying-signs/vendor" "$pub/src/scripts/lying-signs/"
+cp "$stage/repo/userscript/oggs.user.js" "$stage/repo/extension/icons/icon-128.png" "$pub/"
+cp "$stage/repo/extension/icons/icon-128.png" "$pub/icons/"  # the panel header icon (ggs.extBase + 'icons/')
+find "$stage" -name .DS_Store -delete
+
+ssh "$host" 'mkdir -p ~/oggs/data && chmod 700 ~/oggs/data'
+rsync -az --delete --exclude public "$stage/repo/server/" "$host:oggs/server/"
+rsync -az --delete "$pub/" "$host:oggs/public/"
+if ! ssh "$host" 'test -f ~/oggs/data/config.env'; then
+  grep -E '^(OPENAI_API_KEY|GEMINI_API_KEY|HQ_CODE|EDGE_ID)=' "$root/.env" |
+    ssh "$host" 'umask 077 && cat > ~/oggs/data/config.env'
+  echo "seeded ~/oggs/data/config.env from .env"
 fi
-echo "deployed to ionos:~/oggs"
+ssh "$host" 'cd ~/oggs/server && docker compose up -d --build --remove-orphans && docker image prune -f >/dev/null'
+ssh "$host" 'for i in $(seq 1 20); do curl -fsS -o /dev/null http://127.0.0.1:8090/healthz && break; sleep 1; done
+  curl -sS -o /dev/null -w "healthz %{http_code}\n" http://127.0.0.1:8090/healthz'
+echo "deployed to $host:~/oggs"
