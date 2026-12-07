@@ -185,9 +185,12 @@ function pinPage(...scripts) {
     }
   };
   gm.OverlayView.preventMapHitsAndGesturesFrom = () => {};
+  t.drawn = [];
   gm.Data = class {
     setMap() {}
-    addGeoJson() {}
+    addGeoJson(json) {
+      t.drawn.push(json);
+    }
     setStyle() {}
   };
   page.load('src/core/pins.js', ...scripts);
@@ -229,4 +232,25 @@ test('Guess in a country: GeoGuessr pin sits on the world spot, so the timer gue
   click(10, 10);
   await page.tick(500);
   assert.equal(maps.state.pin, null);
+});
+
+test('Guess in a country: the squashed continents are one shape each, under the grey', async () => {
+  const t = pinPage(
+    'src/scripts/radius/continents.js',
+    'src/scripts/in-country/meta.js',
+    'src/scripts/in-country/rows.js',
+    'src/scripts/in-country/main.js',
+  );
+  t.ggs.scripts['in-country'].start({ country: 'AUS', world: false, continents: true });
+  await t.page.tick(2000);
+  const kinds = t.drawn.at(-1).features.map(f => f.properties.name ?? f.properties.kind);
+  assert.deepEqual(plain(kinds.filter(k => k !== 'mask').sort()), [
+    'Africa',
+    'Asia',
+    'Europe',
+    'North America',
+    'Oceania',
+    'South America',
+    'outline',
+  ]);
 });

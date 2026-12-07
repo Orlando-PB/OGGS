@@ -5716,6 +5716,7 @@ section.flat .status:empty { display: none; }
         ],
       },
       { key: 'world', label: 'Show the squashed world', type: 'checkbox', default: false },
+      { key: 'continents', label: 'Show the squashed continents', type: 'checkbox', default: false },
     ],
   });
 })();
@@ -5850,7 +5851,8 @@ section.flat .status:empty { display: none; }
 // country take the pin off again. The player sees a lookalike pin where they clicked (core/pins.js)
 // while GeoGuessr's own pin, hidden, sits on the world spot it stands for, so the round timer
 // running out guesses that spot too. Once the guess has gone the country view comes off and
-// GeoGuessr's pin shows again. If the outlines don't load, it's off for the round.
+// GeoGuessr's pin shows again. Options draw the squashed world's countries, its continents
+// (coloured, no borders), or both. If the outlines don't load, it's off for the round.
 (() => {
   const ggs = globalThis.__ggs;
   // The world's latitudes that are squashed in: Tierra del Fuego to Greenland.
@@ -5905,10 +5907,70 @@ section.flat .status:empty { display: none; }
     return out;
   }
 
-  // GeoJSON for the map: grey over everything but the country, its outline, and the squashed world.
-  function features(geo, shape, world) {
+  // GeoJSON rings end on their first point.
+  const ring = r => [...r, r[0]];
+
+  // The squashed outlines of these land rings, small islands left out.
+  function squashedLand(shape, rings) {
+    return rings
+      .filter(r => area(r) >= MIN_WORLD_PIECE && r.some(([, lat]) => lat > WORLD_S && lat < WORLD_N))
+      .map(r =>
+        ring(
+          densify(r).map(([lng, lat]) => {
+            const p = squash(shape, lat, lng);
+            return [p.lng, p.lat];
+          }),
+        ),
+      );
+  }
+  const outers = (geo, code) => geo[code].map(([outer]) => outer);
+
+  // The part of a ring west (or east) of a meridian, with the cut along it. A ring the cut goes
+  // in and out of more than once keeps zero-width joins along it, which fill as nothing.
+  function cutAt(r, lng, west) {
+    const keep = ([x]) => (west ? x <= lng : x >= lng);
+    const out = [];
+    r.forEach((a, i) => {
+      const b = r[(i + 1) % r.length];
+      if (keep(a)) out.push(a);
+      if (keep(a) !== keep(b)) out.push([lng, a[1] + ((b[1] - a[1]) * (lng - a[0])) / (b[0] - a[0])]);
+    });
+    return out;
+  }
+
+  // Russia and Turkey are split at the Urals and the Bosphorus here, so Siberia isn't coloured as
+  // Europe (radius/continents.js puts them in Europe whole).
+  const SPLIT = { RUS: 60, TUR: 29 };
+
+  // Russia's pieces past 180 (Chukotka's tip) are wholly at negative longitudes: Asia.
+  function splitRings(rings, lng, add) {
+    const far = rings.filter(r => r.every(([x]) => x < 0));
+    const near = rings.filter(r => !far.includes(r));
+    const cut = west => near.map(r => cutAt(r, lng, west)).filter(r => r.length > 2);
+    add('Europe', cut(true));
+    add('Asia', [...cut(false), ...far]);
+  }
+
+  // One shape per continent (radius/continents.js), so the borders inside it don't show.
+  function continents(geo, shape) {
+    const by = {};
+    const add = (name, rings) => (by[name] ??= []).push(...rings);
+    for (const code of Object.keys(geo)) {
+      const name = ggs.CONTINENTS[code];
+      if (SPLIT[code]) splitRings(outers(geo, code), SPLIT[code], add);
+      else if (name) add(name, outers(geo, code));
+    }
+    return Object.entries(by).map(([name, rings]) => ({
+      type: 'Feature',
+      properties: { kind: 'continent', name },
+      geometry: { type: 'MultiPolygon', coordinates: squashedLand(shape, rings).map(r => [r]) },
+    }));
+  }
+
+  // GeoJSON for the map: grey over everything but the country, its outline, and the squashed
+  // world (its countries, its continents or both).
+  function features(geo, shape, { world, continents: showContinents }) {
     const own = shape.polys;
-    const ring = r => [...r, r[0]];
     // The grey goes right round the world from the country's far side, in steps under 180
     // degrees since Google Maps joins two points the short way. A hair at the far side is left.
     const b = shape.bounds;
@@ -5937,18 +5999,12 @@ section.flat .status:empty { display: none; }
         geometry: { type: 'MultiLineString', coordinates: own.flat().map(ring) },
       },
     ];
+    if (showContinents) out.push(...continents(geo, shape));
     if (world) {
-      const land = Object.values(geo)
-        .flatMap(polys => polys.map(([outer]) => outer))
-        .filter(r => area(r) >= MIN_WORLD_PIECE && r.some(([, lat]) => lat > WORLD_S && lat < WORLD_N))
-        .map(r =>
-          ring(
-            densify(r).map(([lng, lat]) => {
-              const p = squash(shape, lat, lng);
-              return [p.lng, p.lat];
-            }),
-          ),
-        );
+      const land = squashedLand(
+        shape,
+        Object.keys(geo).flatMap(code => outers(geo, code)),
+      );
       out.push({
         type: 'Feature',
         properties: { kind: 'world' },
@@ -5969,9 +6025,27 @@ section.flat .status:empty { display: none; }
       strokeOpacity: 0.55,
       zIndex: 1,
     },
+    continent: { fillOpacity: 0.5, strokeWeight: 0, zIndex: 0 },
     mask: { fillColor: GREY, fillOpacity: 0.94, strokeWeight: 0, zIndex: 2 },
     outline: { strokeColor: '#1c1a2e', strokeWeight: 2, strokeOpacity: 0.9, zIndex: 3 },
   };
+
+  const CONTINENT_COLOURS = {
+    Europe: '#4c6ef5',
+    Asia: '#f59f00',
+    Africa: '#e8590c',
+    'North America': '#2f9e44',
+    'South America': '#ae3ec9',
+    Oceania: '#1098ad',
+  };
+  function style(f, cfg) {
+    const kind = f.getProperty('kind');
+    const own = { ...STYLES[kind], clickable: false };
+    if (kind === 'continent') own.fillColor = CONTINENT_COLOURS[f.getProperty('name')];
+    // the countries' white would wash out the continents' colours under it
+    if (kind === 'world' && cfg.continents) own.fillOpacity = 0;
+    return own;
+  }
 
   const shapes = new Map(); // code -> shape
   const shape = (geo, code) => shapes.get(code) ?? shapes.set(code, shapeOf(geo[code])).get(code);
@@ -5997,8 +6071,8 @@ section.flat .status:empty { display: none; }
     const s = shape(geo, code);
     ctx.layer?.setMap(null);
     ctx.layer = new ctx.gm.Data({ map: ctx.map });
-    ctx.layer.addGeoJson(features(geo, s, ctx.cfg.world));
-    ctx.layer.setStyle(f => ({ ...STYLES[f.getProperty('kind')], clickable: false }));
+    ctx.layer.addGeoJson(features(geo, s, ctx.cfg));
+    ctx.layer.setStyle(f => style(f, ctx.cfg));
     const b = s.bounds;
     const padLat = (b.north - b.south) * 0.6;
     const padLng = (b.east - b.west) * 0.6;
@@ -6093,7 +6167,7 @@ section.flat .status:empty { display: none; }
     },
     tick(ctx) {
       if (!ctx.guessed && ctx.shape && ggs.game.guessed()) leave(ctx);
-      const want = `${ggs.game.roundKey()}|${ctx.cfg.country}|${ctx.cfg.world}`;
+      const want = `${ggs.game.roundKey()}|${ctx.cfg.country}|${ctx.cfg.world}|${ctx.cfg.continents}`;
       if (ctx.guessed || ctx.drawn === want || ctx.loading || ctx.failedIn === ggs.game.roundKey()) return;
       ctx.loading = true;
       ggs.aid.loadGeo().then(

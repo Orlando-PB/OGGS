@@ -96,6 +96,7 @@
         ],
       },
       { key: 'world', label: 'Show the squashed world', type: 'checkbox', default: false },
+      { key: 'continents', label: 'Show the squashed continents', type: 'checkbox', default: false },
     ],
   });
 })();
