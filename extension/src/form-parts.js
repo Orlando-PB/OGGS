@@ -169,6 +169,11 @@
         ` list="ggs-names" autocomplete="off">
       <datalist id="ggs-names">${names}</datalist>`,
     );
+    // In its place while the page is competitive (form.js's '_blocked')
+    const note = document.createElement('p');
+    note.className = 'blocked-note';
+    note.textContent = 'Modifiers are off in World and competitive modes.';
+    search.append(note);
     container.append(search);
     const box = search.querySelector('input');
     // The sections' open state before the search, put back when it's cleared.

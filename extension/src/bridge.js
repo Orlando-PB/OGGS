@@ -25,6 +25,12 @@
     } catch {}
   };
   let statusWrites = Promise.resolve();
+  // This tab's '_blocked' line. The popup asks the tab it was opened on, since the status lines
+  // in chrome.storage.local are shared by every tab.
+  let blocked = '';
+  chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
+    if (msg?.ggs === 'blocked?') reply(blocked);
+  });
   window.addEventListener('message', e => {
     if (e.source !== window) return;
     if (e.data?.ggs === 'hello' && current) send();
@@ -37,6 +43,7 @@
     if (e.data?.ggs === 'status') {
       // One write at a time, so two lines close together don't overwrite each other.
       const { id, text } = e.data;
+      if (id === '_blocked') blocked = text ?? '';
       statusWrites = statusWrites
         .then(() => chrome.storage.local.get('status'))
         .then(({ status }) => chrome.storage.local.set({ status: { ...status, [id]: text } }))

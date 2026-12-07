@@ -70,6 +70,13 @@ section.off .opts { display: none; }
   opacity: .4; pointer-events: none; }
 .chaos-on .sec:not([data-section="chaos"]):not([data-section="controls"]):not([data-section="ui"])
   > summary .count { display: none; }
+/* a competitive game: every script is off, so everything is out of reach */
+.blocked-note { display: none; margin: 0; padding: 8px 12px; font-weight: 700; background: #ffe3e3;
+  border: 2px solid #1c1a2e; border-radius: 10px; box-shadow: 3px 3px 0 #1c1a2e; }
+.blocked .blocked-note { display: block; }
+.blocked .search input { display: none; }
+.blocked > :not(.search) { opacity: .4; pointer-events: none; }
+.blocked .sec > summary .count { display: none; }
 /* in Controls, but chaos runs it */
 .chaos-on section[data-id="reverse"] { opacity: .4; pointer-events: none; }
 .sec > summary { display: flex; align-items: center; gap: 10px; padding: 10px 12px; cursor: pointer;

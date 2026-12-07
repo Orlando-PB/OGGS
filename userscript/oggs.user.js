@@ -137,6 +137,13 @@ section.off .opts { display: none; }
   opacity: .4; pointer-events: none; }
 .chaos-on .sec:not([data-section="chaos"]):not([data-section="controls"]):not([data-section="ui"])
   > summary .count { display: none; }
+/* a competitive game: every script is off, so everything is out of reach */
+.blocked-note { display: none; margin: 0; padding: 8px 12px; font-weight: 700; background: #ffe3e3;
+  border: 2px solid #1c1a2e; border-radius: 10px; box-shadow: 3px 3px 0 #1c1a2e; }
+.blocked .blocked-note { display: block; }
+.blocked .search input { display: none; }
+.blocked > :not(.search) { opacity: .4; pointer-events: none; }
+.blocked .sec > summary .count { display: none; }
 /* in Controls, but chaos runs it */
 .chaos-on section[data-id="reverse"] { opacity: .4; pointer-events: none; }
 .sec > summary { display: flex; align-items: center; gap: 10px; padding: 10px 12px; cursor: pointer;
@@ -4317,6 +4324,11 @@ section.flat .status:empty { display: none; }
         ` list="ggs-names" autocomplete="off">
       <datalist id="ggs-names">${names}</datalist>`,
     );
+    // In its place while the page is competitive (form.js's '_blocked')
+    const note = document.createElement('p');
+    note.className = 'blocked-note';
+    note.textContent = 'Modifiers are off in World and competitive modes.';
+    search.append(note);
     container.append(search);
     const box = search.querySelector('input');
     // The sections' open state before the search, put back when it's cleared.
@@ -4655,7 +4667,10 @@ section.flat .status:empty { display: none; }
 
     return {
       setStatus(id, text) {
-        if (id === '_mode') {
+        if (id === '_blocked') {
+          // competitive game: every script is off, so the whole form is greyed out
+          container.classList.toggle('blocked', !!text);
+        } else if (id === '_mode') {
           for (const h of hideable) h.el.hidden = h.hideIn.includes(text);
         } else if (id === '_mic') {
           micState = text ?? '';
@@ -12745,10 +12760,7 @@ section.flat .status:empty { display: none; }
     ggs.game.noteLobby(location.pathname);
     const ctx = ggs.game.context();
     const maybe = ctx && ctx.mode !== 'standard' && ctx.mode !== 'challenge';
-    if (maybe && !blocked) {
-      blocked = true;
-      apply();
-    }
+    if (maybe && !blocked) setBlocked(true, 'checking the game');
     const id = ++check;
     ggs.game.competitive().then(result => checked(id, maybe, result));
   }
@@ -12763,10 +12775,14 @@ section.flat .status:empty { display: none; }
     if (competitive || maybe) {
       ggs.debug(competitive ? 'competitive game: all scripts off' : 'friendly game: scripts on', why);
     }
-    if (competitive !== blocked) {
-      blocked = competitive;
-      apply();
-    }
+    if (competitive !== blocked) setBlocked(competitive, why);
+  }
+
+  // The '_blocked' status line (why, or '' when not) greys out the popup and the panel.
+  function setBlocked(on, why) {
+    blocked = on;
+    ggs.status('_blocked', on ? why : '');
+    apply();
   }
 
   // The game mode goes out as the '_mode' status line, so the form can hide options

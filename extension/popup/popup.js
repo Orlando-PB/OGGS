@@ -41,8 +41,16 @@ Promise.all(
       if (saveTimer) write();
     });
     const form = globalThis.__ggs.settingsForm(list, { settings, save });
+    // '_blocked' is asked of the tab the popup was opened on: the stored one may be another tab's.
+    // A tab with no OGGS in it (not GeoGuessr) has no answer, so it isn't blocked.
+    const askBlocked = async () => {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      const why = tab && (await chrome.tabs.sendMessage(tab.id, { ggs: 'blocked?' }).catch(() => ''));
+      form.setStatus('_blocked', why ?? '');
+    };
     const show = s => {
-      for (const [id, text] of Object.entries(s ?? {})) form.setStatus(id, text);
+      for (const [id, text] of Object.entries(s ?? {})) if (id !== '_blocked') form.setStatus(id, text);
+      askBlocked();
     };
     show(status);
     chrome.storage.onChanged.addListener((changes, area) => {

@@ -302,7 +302,10 @@
 
     return {
       setStatus(id, text) {
-        if (id === '_mode') {
+        if (id === '_blocked') {
+          // competitive game: every script is off, so the whole form is greyed out
+          container.classList.toggle('blocked', !!text);
+        } else if (id === '_mode') {
           for (const h of hideable) h.el.hidden = h.hideIn.includes(text);
         } else if (id === '_mic') {
           micState = text ?? '';

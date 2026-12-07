@@ -70,10 +70,7 @@
     ggs.game.noteLobby(location.pathname);
     const ctx = ggs.game.context();
     const maybe = ctx && ctx.mode !== 'standard' && ctx.mode !== 'challenge';
-    if (maybe && !blocked) {
-      blocked = true;
-      apply();
-    }
+    if (maybe && !blocked) setBlocked(true, 'checking the game');
     const id = ++check;
     ggs.game.competitive().then(result => checked(id, maybe, result));
   }
@@ -88,10 +85,14 @@
     if (competitive || maybe) {
       ggs.debug(competitive ? 'competitive game: all scripts off' : 'friendly game: scripts on', why);
     }
-    if (competitive !== blocked) {
-      blocked = competitive;
-      apply();
-    }
+    if (competitive !== blocked) setBlocked(competitive, why);
+  }
+
+  // The '_blocked' status line (why, or '' when not) greys out the popup and the panel.
+  function setBlocked(on, why) {
+    blocked = on;
+    ggs.status('_blocked', on ? why : '');
+    apply();
   }
 
   // The game mode goes out as the '_mode' status line, so the form can hide options
