@@ -1060,13 +1060,17 @@ section.flat .status:empty { display: none; }
     ggs.debug(`round key ${currentKey()}`);
   }
 
-  // The round the player guessed in: { key, n } (n is the duel round, when known).
+  // The round the player guessed in: { key, n, looking } (n is the duel round, when known;
+  // looking while it's being fetched).
   let guessedIn = null;
   // watchMap() (through onMap) uses isGuessed, which reads the key without checking the map again.
   const isGuessed = () => guessedIn?.key === currentKey();
   const guessed = () => guessedIn?.key === roundKey();
   function sameGuessedRound() {
-    if (!isGuessed() || guessedIn.n == null) return false;
+    if (!isGuessed()) return false;
+    // Back from spectating before the round list came: the first round of a game, when no
+    // script asked for the location. It's the same round until the list says otherwise.
+    if (guessedIn.n == null) return guessedIn.looking;
     if (!streetViewSpot()) return Date.now() - backAt < UNSURE_MS;
     return spotRound() === guessedIn.n;
   }
@@ -1085,16 +1089,18 @@ section.flat .status:empty { display: none; }
   // fetched, a few times if need be. A failed fetch leaves the last list alone.
   const GUESS_TRIES = 3;
   async function noteGuess() {
-    const key = roundKey();
-    guessedIn = { key, n: spotRound() };
+    const g = { key: roundKey(), n: spotRound(), looking: false };
+    guessedIn = g;
     const ctx = context();
     if (ctx?.mode !== 'duels') return;
-    for (let tries = 0; tries < GUESS_TRIES && guessedIn.key === key && guessedIn.n == null; tries++) {
+    g.looking = true;
+    for (let tries = 0; tries < GUESS_TRIES && guessedIn === g && g.n == null; tries++) {
       if (tries) await new Promise(r => setTimeout(r, 1000));
       const j = await fetchGame(ctx).catch(() => null);
       if (j?.rounds) duelList = { token: ctx.token, rounds: j.rounds };
-      if (guessedIn.key === key) guessedIn.n = spotRound();
+      g.n = spotRound();
     }
+    g.looking = false;
   }
 
   // { n, total, lat, lng } in standard games and friendly party duels. total is null in duels,

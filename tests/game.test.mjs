@@ -99,6 +99,25 @@ test('duel: coming back from spectating after a guess is not a new round', async
   assert.ok(!game.guessed());
 });
 
+test('duel: back from spectating before the slow round list came is still the same round', async () => {
+  // the first round of a game, with no script asking for the location (Guess in a country)
+  let page;
+  const slowGame = () => new Promise(r => page.window.setTimeout(() => r(partyDuel()), 3000));
+  const duel = duelPage(slowGame);
+  page = duel.page;
+  const { maps, game } = duel;
+  maps.state.spot = VIENNA;
+  await page.tick(300);
+  maps.state.pin = { lat: 1, lng: 1 };
+  page.dispatch('click', { target: maps.button });
+  await page.tick(100);
+  const key = game.roundKey();
+  await nextRound(page, maps, VIENNA);
+  await page.tick(6000);
+  assert.equal(game.roundKey(), key);
+  assert.ok(game.guessed(), 'the country view stays off');
+});
+
 test('a guess press held back by a script does not count as a guess', async () => {
   const { page, maps, game } = duelPage();
   maps.state.spot = VIENNA;
