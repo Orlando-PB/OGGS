@@ -17,6 +17,8 @@
 //     name(ctx): the name on that note, when it isn't the script's own.
 //     lies: true for a 50% chance each round that ctx.loc is a made-up spot (Lying hints).
 //       Settings with `lies` (as Chaos mode's have) do the same.
+//     away(ctx): the guess map left the screen: the round is over, or it blinked. attach()'s
+//       cleanup has run; attach() runs again when it's back.
 //     stop(ctx): the script is about to stop. Its overlays are still on the map.
 // ctx: { cfg, map, loc (null until known), gm, rand(), pick(), add(spec), remove(overlay),
 //   note(text), status(text) }. rand() is a stream seeded by loc. pick() is seeded by the real
@@ -208,6 +210,8 @@
       let zoomListener = null;
       let note = null;
       let detach = null;
+      // the map the guess map left, until it's back
+      let left = null;
       const gm = () => window.google.maps;
       const colour = () => (typeof hooks.colour === 'function' ? hooks.colour(ctx) : hooks.colour);
       const look = () => {
@@ -423,9 +427,10 @@
         );
       }
 
-      // Follows GeoGuessr onto a new guess map or into a new round.
+      // Follows GeoGuessr onto a new guess map or into a new round, or back onto the same one.
       function catchUp(now, key) {
-        if (now !== map) moveTo(now);
+        if (now !== map || left) moveTo(now);
+        left = null;
         if (key !== round) newRound(key);
       }
 
@@ -437,9 +442,22 @@
         if (loc && hooks.shapes && want !== shapesKey) redraw(want);
       }
 
+      // GeoGuessr can move the guess map's Google Map into the results (World mode does), so
+      // everything that's only for guessing comes off it: clicks, the script's attach() and
+      // its away(). Shapes, overlays and notes stay. Back on the map, attach() runs again.
       function mapGone() {
+        if (!goneSince) leaveMap();
         goneSince ||= Date.now();
         if (Date.now() - goneSince > OVER_MS) ownUp();
+      }
+      function leaveMap() {
+        if (!map) return;
+        listener?.remove();
+        listener = null;
+        detach?.();
+        detach = null;
+        hooks.away?.(ctx);
+        left = map;
       }
 
       const tick = setInterval(() => {

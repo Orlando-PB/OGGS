@@ -147,8 +147,18 @@
   // A guess: GeoGuessr's Guess button clicked (by the player or a board), or Space with a
   // pin down. Disabled buttons get no clicks. Heard as the event bubbles out, so a press that
   // core/aid.js held back (a beforeGuess hook: Ocean only, Lag's slow guess) doesn't count.
+  // Whether it hit the button is noted on the way in: World mode takes the button off the page
+  // while the click is still on its way out.
+  const onButton = new WeakSet();
+  addEventListener(
+    'click',
+    e => {
+      if (ggs.maps.guessButton()?.contains(e.target)) onButton.add(e);
+    },
+    true,
+  );
   addEventListener('click', e => {
-    if (ggs.maps.guessButton()?.contains(e.target)) noteGuess();
+    if (onButton.has(e)) noteGuess();
   });
   addEventListener('keydown', e => {
     if (e.code === 'Space' && !ggs.isTyping(e) && ggs.maps.lastGuess()) noteGuess();

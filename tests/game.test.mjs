@@ -118,6 +118,26 @@ test('duel: back from spectating before the slow round list came is still the sa
   assert.ok(game.guessed(), 'the country view stays off');
 });
 
+test('World mode: a Guess click counts though the button is gone before it bubbles out', async () => {
+  const page = makePage({ path: '/world' });
+  page.load(...CORE);
+  const maps = fakeMaps(page);
+  page.load('src/core/geo.js', 'src/core/game.js');
+  const game = page.ggs.game;
+  await page.tick(300);
+  // GeoGuessr's own handler takes the button off the page mid-click
+  page.window.addEventListener(
+    'click',
+    () => {
+      maps.state.button = false;
+    },
+    true,
+  );
+  maps.state.pin = { lat: 1, lng: 1 };
+  page.dispatch('click', { target: maps.button });
+  assert.ok(game.guessed());
+});
+
 test('a guess press held back by a script does not count as a guess', async () => {
   const { page, maps, game } = duelPage();
   maps.state.spot = VIENNA;

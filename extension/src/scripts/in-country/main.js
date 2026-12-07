@@ -263,12 +263,15 @@
   }
 
   // GeoGuessr's pin is on the click for now. It moves to the world spot once it's been copied,
-  // unless another click came first.
-  function showPin(ctx, latLng, p) {
+  // unless another click came first. Shown again (copy false) when the guess map is back
+  // after a blink, with GeoGuessr's pin already on the world spot.
+  function showPin(ctx, latLng, p, copy = true) {
     dropPin(ctx);
     document.head.append(ctx.hide);
+    ctx.clicked = latLng;
     const shown = ctx.add(
       ggs.pins.make(ctx, latLng, {
+        copy,
         onCopied() {
           if (ctx.shown === shown && ctx.pin === p) moveReal(p);
         },
@@ -300,6 +303,7 @@
       const before = { restriction: map.get('restriction') ?? null };
       ctx.drawn = '';
       ctx.hide ??= Object.assign(document.createElement('style'), { textContent: ggs.pins.HIDE_CSS });
+      if (ctx.pin && !ctx.guessed) showPin(ctx, ctx.clicked, ctx.pin, false);
       return () => {
         ctx.layer?.setMap(null);
         ctx.layer = null;
@@ -352,6 +356,9 @@
       clearTimeout(ctx.noteTimer);
       ctx.noteTimer = setTimeout(() => ctx.note(''), 2000);
     },
+    // The guess map left the screen (the round is over, or it blinked): its Google Map may be
+    // showing the results now, so the country view (attach's cleanup) and the lookalike go.
+    away: dropPin,
     unpin(ctx) {
       ctx.pin = null;
       dropPin(ctx);

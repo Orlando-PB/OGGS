@@ -425,8 +425,11 @@ section.flat .status:empty { display: none; }
   const isGoogleMap = o =>
     o != null && typeof o === 'object' && typeof o.getDiv === 'function' && typeof o.panTo === 'function';
 
-  // Class names are CSS-module hashed (guess-map_canvas__cvpqv), so match on the prefix.
+  // Class names are CSS-module hashed (guess-map_canvas__cvpqv), so match on the prefix. World
+  // mode's hashes carry no names (_canvas_1ck0r_34), so its data-qa names come first. The map
+  // element is the one whose React props hold the Google Map, so the canvas, not its container.
   const GUESS_MAP_SELECTORS = [
+    '[data-qa="guess-map-canvas"]',
     '[class*="guess-map_canvas"]',
     '[data-qa="guess-map"]',
     '[class*="guess-map_"]',
@@ -436,7 +439,8 @@ section.flat .status:empty { display: none; }
   const guessMapElement = () => first(GUESS_MAP_SELECTORS);
   // Fallback for layouts whose button lost those markers: a button labelled Guess near the map.
   const GUESS_AREA =
-    '[class*="guess-map_guessMap"], [class*="guess-map_container"],' + ' [class*="guess-map_root"]';
+    '[data-qa="guess-map"], [class*="guess-map_guessMap"], [class*="guess-map_container"],' +
+    ' [class*="guess-map_root"]';
   const labelledGuess = () => {
     const area = guessMapElement()?.closest(GUESS_AREA) ?? document;
     return [...area.querySelectorAll('button')].find(b => /^\s*guess\s*$/i.test(b.textContent)) ?? null;
@@ -1078,8 +1082,18 @@ section.flat .status:empty { display: none; }
   // A guess: GeoGuessr's Guess button clicked (by the player or a board), or Space with a
   // pin down. Disabled buttons get no clicks. Heard as the event bubbles out, so a press that
   // core/aid.js held back (a beforeGuess hook: Ocean only, Lag's slow guess) doesn't count.
+  // Whether it hit the button is noted on the way in: World mode takes the button off the page
+  // while the click is still on its way out.
+  const onButton = new WeakSet();
+  addEventListener(
+    'click',
+    e => {
+      if (ggs.maps.guessButton()?.contains(e.target)) onButton.add(e);
+    },
+    true,
+  );
   addEventListener('click', e => {
-    if (ggs.maps.guessButton()?.contains(e.target)) noteGuess();
+    if (onButton.has(e)) noteGuess();
   });
   addEventListener('keydown', e => {
     if (e.code === 'Space' && !ggs.isTyping(e) && ggs.maps.lastGuess()) noteGuess();
@@ -2428,10 +2442,13 @@ section.flat .status:empty { display: none; }
   const ggs = globalThis.__ggs;
 
   // The real map and its Guess button stay in the page, only invisible.
+  // The data-qa names are World mode's, whose class names carry no names.
   const HIDE_MAP_CSS = `
-    [class*="guess-map_canvas"] { opacity: 0 !important; pointer-events: none !important; }
+    [class*="guess-map_canvas"], [data-qa="guess-map-canvas"]
+      { opacity: 0 !important; pointer-events: none !important; }
     [class*="guess-map_guessMap"] > :not(:has([data-qa="perform-guess"])):not([data-qa="perform-guess"]),
-    [class*="guess-map_controls"], [class*="guess-map_zoom"],
+    [data-qa="guess-map"] > :not(:has([data-qa="perform-guess"])):not([data-qa="perform-guess"]),
+    [class*="guess-map_controls"], [class*="guess-map_zoom"], [data-qa^="guess-map__control"],
     [data-qa="perform-guess"] { visibility: hidden !important; pointer-events: none !important; }`;
   const CSS = `
     :host { all: initial; position: fixed; z-index: 2147483000; transform-origin: bottom right;
@@ -2938,6 +2955,8 @@ section.flat .status:empty { display: none; }
 //     name(ctx): the name on that note, when it isn't the script's own.
 //     lies: true for a 50% chance each round that ctx.loc is a made-up spot (Lying hints).
 //       Settings with `lies` (as Chaos mode's have) do the same.
+//     away(ctx): the guess map left the screen: the round is over, or it blinked. attach()'s
+//       cleanup has run; attach() runs again when it's back.
 //     stop(ctx): the script is about to stop. Its overlays are still on the map.
 // ctx: { cfg, map, loc (null until known), gm, rand(), pick(), add(spec), remove(overlay),
 //   note(text), status(text) }. rand() is a stream seeded by loc. pick() is seeded by the real
@@ -3129,6 +3148,8 @@ section.flat .status:empty { display: none; }
       let zoomListener = null;
       let note = null;
       let detach = null;
+      // the map the guess map left, until it's back
+      let left = null;
       const gm = () => window.google.maps;
       const colour = () => (typeof hooks.colour === 'function' ? hooks.colour(ctx) : hooks.colour);
       const look = () => {
@@ -3344,9 +3365,10 @@ section.flat .status:empty { display: none; }
         );
       }
 
-      // Follows GeoGuessr onto a new guess map or into a new round.
+      // Follows GeoGuessr onto a new guess map or into a new round, or back onto the same one.
       function catchUp(now, key) {
-        if (now !== map) moveTo(now);
+        if (now !== map || left) moveTo(now);
+        left = null;
         if (key !== round) newRound(key);
       }
 
@@ -3358,9 +3380,22 @@ section.flat .status:empty { display: none; }
         if (loc && hooks.shapes && want !== shapesKey) redraw(want);
       }
 
+      // GeoGuessr can move the guess map's Google Map into the results (World mode does), so
+      // everything that's only for guessing comes off it: clicks, the script's attach() and
+      // its away(). Shapes, overlays and notes stay. Back on the map, attach() runs again.
       function mapGone() {
+        if (!goneSince) leaveMap();
         goneSince ||= Date.now();
         if (Date.now() - goneSince > OVER_MS) ownUp();
+      }
+      function leaveMap() {
+        if (!map) return;
+        listener?.remove();
+        listener = null;
+        detach?.();
+        detach = null;
+        hooks.away?.(ctx);
+        left = map;
       }
 
       const tick = setInterval(() => {
@@ -3413,10 +3448,11 @@ section.flat .status:empty { display: none; }
 // Lookalike guess pins, for scripts whose pins on the guess map aren't where GeoGuessr's real
 // pin is (Extra guesses, Guess in a country). Each is a copy of GeoGuessr's pin element drawn
 // in an OverlayView; the scripts hide the real one with ggs.pins.HIDE_CSS.
-//   ggs.pins.make(ctx, latLng, { onClick, onCopied }) -> overlay, for ctx.add() (core/aid.js)
+//   ggs.pins.make(ctx, latLng, { onClick, onCopied, copy }) -> overlay, for ctx.add() (core/aid.js)
 //     onClick: the pin takes clicks (and keeps them off the map). Without it clicks go through.
 //     onCopied: called once, after the real pin was copied (or given up on). Until then the real
 //       pin must stay on latLng, as the copy is measured from it.
+//     copy: false when GeoGuessr's pin isn't on latLng: the last copy is used as it is.
 (() => {
   const ggs = globalThis.__ggs;
   // the boards' pin (marks.js)
@@ -3458,7 +3494,7 @@ section.flat .status:empty { display: none; }
     });
   }
 
-  function make(ctx, latLng, { onClick, onCopied } = {}) {
+  function make(ctx, latLng, { onClick, onCopied, copy = true } = {}) {
     const { gm } = ctx;
     const pin = new gm.OverlayView();
     const node = document.createElement('div');
@@ -3497,6 +3533,7 @@ section.flat .status:empty { display: none; }
     pin.onRemove = () => node.remove();
     pin.getPosition = () => latLng;
     dress(look);
+    if (!copy) return pin;
     const later = l => {
       dress(l);
       onCopied?.();
@@ -6115,12 +6152,15 @@ section.flat .status:empty { display: none; }
   }
 
   // GeoGuessr's pin is on the click for now. It moves to the world spot once it's been copied,
-  // unless another click came first.
-  function showPin(ctx, latLng, p) {
+  // unless another click came first. Shown again (copy false) when the guess map is back
+  // after a blink, with GeoGuessr's pin already on the world spot.
+  function showPin(ctx, latLng, p, copy = true) {
     dropPin(ctx);
     document.head.append(ctx.hide);
+    ctx.clicked = latLng;
     const shown = ctx.add(
       ggs.pins.make(ctx, latLng, {
+        copy,
         onCopied() {
           if (ctx.shown === shown && ctx.pin === p) moveReal(p);
         },
@@ -6152,6 +6192,7 @@ section.flat .status:empty { display: none; }
       const before = { restriction: map.get('restriction') ?? null };
       ctx.drawn = '';
       ctx.hide ??= Object.assign(document.createElement('style'), { textContent: ggs.pins.HIDE_CSS });
+      if (ctx.pin && !ctx.guessed) showPin(ctx, ctx.clicked, ctx.pin, false);
       return () => {
         ctx.layer?.setMap(null);
         ctx.layer = null;
@@ -6204,6 +6245,9 @@ section.flat .status:empty { display: none; }
       clearTimeout(ctx.noteTimer);
       ctx.noteTimer = setTimeout(() => ctx.note(''), 2000);
     },
+    // The guess map left the screen (the round is over, or it blinked): its Google Map may be
+    // showing the results now, so the country view (attach's cleanup) and the lookalike go.
+    away: dropPin,
     unpin(ctx) {
       ctx.pin = null;
       dropPin(ctx);

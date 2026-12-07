@@ -1,10 +1,11 @@
 // Lookalike guess pins, for scripts whose pins on the guess map aren't where GeoGuessr's real
 // pin is (Extra guesses, Guess in a country). Each is a copy of GeoGuessr's pin element drawn
 // in an OverlayView; the scripts hide the real one with ggs.pins.HIDE_CSS.
-//   ggs.pins.make(ctx, latLng, { onClick, onCopied }) -> overlay, for ctx.add() (core/aid.js)
+//   ggs.pins.make(ctx, latLng, { onClick, onCopied, copy }) -> overlay, for ctx.add() (core/aid.js)
 //     onClick: the pin takes clicks (and keeps them off the map). Without it clicks go through.
 //     onCopied: called once, after the real pin was copied (or given up on). Until then the real
 //       pin must stay on latLng, as the copy is measured from it.
+//     copy: false when GeoGuessr's pin isn't on latLng: the last copy is used as it is.
 (() => {
   const ggs = globalThis.__ggs;
   // the boards' pin (marks.js)
@@ -46,7 +47,7 @@
     });
   }
 
-  function make(ctx, latLng, { onClick, onCopied } = {}) {
+  function make(ctx, latLng, { onClick, onCopied, copy = true } = {}) {
     const { gm } = ctx;
     const pin = new gm.OverlayView();
     const node = document.createElement('div');
@@ -85,6 +86,7 @@
     pin.onRemove = () => node.remove();
     pin.getPosition = () => latLng;
     dress(look);
+    if (!copy) return pin;
     const later = l => {
       dress(l);
       onCopied?.();

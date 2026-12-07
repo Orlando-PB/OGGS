@@ -6,8 +6,11 @@
   const isGoogleMap = o =>
     o != null && typeof o === 'object' && typeof o.getDiv === 'function' && typeof o.panTo === 'function';
 
-  // Class names are CSS-module hashed (guess-map_canvas__cvpqv), so match on the prefix.
+  // Class names are CSS-module hashed (guess-map_canvas__cvpqv), so match on the prefix. World
+  // mode's hashes carry no names (_canvas_1ck0r_34), so its data-qa names come first. The map
+  // element is the one whose React props hold the Google Map, so the canvas, not its container.
   const GUESS_MAP_SELECTORS = [
+    '[data-qa="guess-map-canvas"]',
     '[class*="guess-map_canvas"]',
     '[data-qa="guess-map"]',
     '[class*="guess-map_"]',
@@ -17,7 +20,8 @@
   const guessMapElement = () => first(GUESS_MAP_SELECTORS);
   // Fallback for layouts whose button lost those markers: a button labelled Guess near the map.
   const GUESS_AREA =
-    '[class*="guess-map_guessMap"], [class*="guess-map_container"],' + ' [class*="guess-map_root"]';
+    '[data-qa="guess-map"], [class*="guess-map_guessMap"], [class*="guess-map_container"],' +
+    ' [class*="guess-map_root"]';
   const labelledGuess = () => {
     const area = guessMapElement()?.closest(GUESS_AREA) ?? document;
     return [...area.querySelectorAll('button')].find(b => /^\s*guess\s*$/i.test(b.textContent)) ?? null;

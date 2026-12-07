@@ -187,7 +187,9 @@ function pinPage(...scripts) {
   gm.OverlayView.preventMapHitsAndGesturesFrom = () => {};
   t.drawn = [];
   gm.Data = class {
-    setMap() {}
+    setMap(m) {
+      this.map = m;
+    }
     addGeoJson(json) {
       t.drawn.push(json);
     }
@@ -253,4 +255,36 @@ test('Guess in a country: the squashed continents are one shape each, under the 
     'South America',
     'outline',
   ]);
+});
+
+test('Guess in a country: its view comes off the Google Map once the guess map has gone', async () => {
+  // World mode moves the guess map's Google Map into the results, and a round the timer ended
+  // has no Guess press to go by
+  const { page, maps, ggs, click } = pinPage(
+    'src/scripts/in-country/meta.js',
+    'src/scripts/in-country/rows.js',
+    'src/scripts/in-country/main.js',
+  );
+  const made = [];
+  const Data = page.window.google.maps.Data;
+  page.window.google.maps.Data = class extends Data {
+    constructor(o) {
+      super();
+      this.map = o?.map;
+      made.push(this);
+    }
+  };
+  ggs.scripts['in-country'].start({ country: 'AUS', world: false });
+  await page.tick(2000);
+  click(-25, 120);
+  await page.tick(2000);
+  const onMap = () => made.filter(d => d.map).length;
+  assert.equal(onMap(), 1, 'the country view is up');
+  maps.state.map = false;
+  await page.tick(400);
+  assert.equal(onMap(), 0, 'the country view is off the results');
+  // a blink: back in the same round, the view comes back
+  maps.state.map = true;
+  await page.tick(2000);
+  assert.equal(onMap(), 1);
 });

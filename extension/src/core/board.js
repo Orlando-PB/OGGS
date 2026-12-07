@@ -21,10 +21,13 @@
   const ggs = globalThis.__ggs;
 
   // The real map and its Guess button stay in the page, only invisible.
+  // The data-qa names are World mode's, whose class names carry no names.
   const HIDE_MAP_CSS = `
-    [class*="guess-map_canvas"] { opacity: 0 !important; pointer-events: none !important; }
+    [class*="guess-map_canvas"], [data-qa="guess-map-canvas"]
+      { opacity: 0 !important; pointer-events: none !important; }
     [class*="guess-map_guessMap"] > :not(:has([data-qa="perform-guess"])):not([data-qa="perform-guess"]),
-    [class*="guess-map_controls"], [class*="guess-map_zoom"],
+    [data-qa="guess-map"] > :not(:has([data-qa="perform-guess"])):not([data-qa="perform-guess"]),
+    [class*="guess-map_controls"], [class*="guess-map_zoom"], [data-qa^="guess-map__control"],
     [data-qa="perform-guess"] { visibility: hidden !important; pointer-events: none !important; }`;
   const CSS = `
     :host { all: initial; position: fixed; z-index: 2147483000; transform-origin: bottom right;
