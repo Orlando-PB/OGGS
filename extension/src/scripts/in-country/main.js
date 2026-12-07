@@ -2,9 +2,10 @@
 // rest of the world greyed out, and the whole world squashed into it. Rows of the country map to
 // rows of the world (north to south), and along each row the country's land, gaps skipped, maps
 // to -180..180. So a pin in the west of Australia is a guess in the Americas. Clicks outside the
-// country take the pin off again. On Guess the pin moves to the world spot it stands for
-// (core/aid.js beforeGuess), and once the guess has gone the country view comes off. The round
-// timer running out guesses the unmoved pin. If the outlines don't load, it's off for the round.
+// country take the pin off again. The player sees a lookalike pin where they clicked (core/pins.js)
+// while GeoGuessr's own pin, hidden, sits on the world spot it stands for, so the round timer
+// running out guesses that spot too. Once the guess has gone the country view comes off and
+// GeoGuessr's pin shows again. If the outlines don't load, it's off for the round.
 (() => {
   const ggs = globalThis.__ggs;
   // The world's latitudes that are squashed in: Tierra del Fuego to Greenland.
@@ -176,8 +177,40 @@
   // The guess went out on the real world map, so the country view comes off.
   function leave(ctx) {
     ctx.guessed = true;
+    dropPin(ctx);
     ctx.layer?.setMap(null);
     ctx.map.setOptions({ restriction: null });
+  }
+
+  // The lookalike pin, with GeoGuessr's own hidden while it's up.
+  function dropPin(ctx) {
+    if (ctx.shown) ctx.remove(ctx.shown);
+    ctx.shown = null;
+    ctx.hide?.remove();
+  }
+
+  // GeoGuessr's pin is on the click for now. It moves to the world spot once it's been copied,
+  // unless another click came first.
+  function showPin(ctx, latLng, p) {
+    dropPin(ctx);
+    document.head.append(ctx.hide);
+    const shown = ctx.add(
+      ggs.pins.make(ctx, latLng, {
+        onCopied() {
+          if (ctx.shown === shown && ctx.pin === p) moveReal(p);
+        },
+      }),
+    );
+    ctx.shown = shown;
+  }
+
+  function moveReal(p) {
+    try {
+      ggs.maps.placeGuess(p.lat, p.lng, { pan: false });
+    } catch (err) {
+      // Guess still moves it (beforeGuess), only the timer would guess the country spot.
+      ggs.log('could not move the guess', err);
+    }
   }
 
   // Tried once a round, so a failed load isn't fetched again every tick.
@@ -193,6 +226,7 @@
       const map = ctx.map;
       const before = { restriction: map.get('restriction') ?? null };
       ctx.drawn = '';
+      ctx.hide ??= Object.assign(document.createElement('style'), { textContent: ggs.pins.HIDE_CSS });
       return () => {
         ctx.layer?.setMap(null);
         ctx.layer = null;
@@ -200,6 +234,9 @@
       };
     },
     round(ctx) {
+      // the lookalike went with the round's other overlays
+      ctx.shown = null;
+      ctx.hide?.remove();
       ctx.pin = null;
       ctx.drawn = '';
       ctx.guessed = false;
@@ -231,7 +268,11 @@
       const lng = latLng.lng();
       const p = unsquash(ctx.shape, lat, lng);
       ctx.pin = p;
-      if (p) return ctx.note('');
+      if (p) {
+        showPin(ctx, latLng, p);
+        return ctx.note('');
+      }
+      dropPin(ctx);
       // wait until GeoGuessr has placed the pin
       setTimeout(() => ggs.maps.clearGuess());
       ctx.note(`Guess inside ${names()[ctx.code] ?? ctx.code}!`);
@@ -240,6 +281,7 @@
     },
     unpin(ctx) {
       ctx.pin = null;
+      dropPin(ctx);
     },
     beforeGuess(ctx) {
       if (!ctx.shape) return null;
@@ -247,13 +289,15 @@
         ctx.note(`Put a pin inside ${names()[ctx.code] ?? ctx.code}`);
         return false;
       }
-      // the view stays until the guess has really gone (another script can hold it back)
+      // Moved here too, in case Guess beats the copy. The view stays until the guess has really
+      // gone (another script can hold it back).
       return ctx.pin;
     },
     stop(ctx) {
       clearTimeout(ctx.noteTimer);
-      // a pin in the country isn't a real guess
+      // the country view goes, so a pin it placed would make no sense on the world map
       if (ctx.pin && !ctx.guessed) ggs.maps.clearGuess();
+      ctx.hide?.remove();
     },
   });
 })();

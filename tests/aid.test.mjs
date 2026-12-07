@@ -1,7 +1,7 @@
 // core/aid.js: map aids drawing on the guess map, and the guess presses they hold back.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CORE, fakeGoogle, fakeMaps, makePage, read } from './page.mjs';
+import { CORE, fakeGoogle, fakeMaps, makePage, plain, read } from './page.mjs';
 
 // A page with a fake game: each round is a key and a real location.
 function aidPage() {
@@ -154,4 +154,79 @@ test('stopping an aid takes its shapes off the map', async () => {
   assert.ok(google.shown().length > 0);
   aid.stop();
   assert.equal(google.shown().length, 0);
+});
+
+// Scripts whose pins aren't where GeoGuessr's pin is (core/pins.js). The round timer running out
+// guesses wherever GeoGuessr's own pin is, without pressing Guess, so it has to be on the right
+// spot all along, not only once Guess is pressed.
+function pinPage(...scripts) {
+  const t = aidPage();
+  const { page, ggs, google } = t;
+  ggs.html = () => {};
+  ggs.game.guessed = () => false;
+  ggs.maps.GUESS_PIN_SELECTORS = ['.pin'];
+  ggs.maps.clearGuess = () => {
+    t.maps.state.pin = null;
+  };
+  Object.assign(ggs.maps.findGuessMap(), { get: () => null, setOptions() {}, fitBounds() {} });
+  const gm = page.window.google.maps;
+  gm.LatLng = class {
+    constructor(lat, lng) {
+      this.lat = () => lat;
+      this.lng = () => lng;
+    }
+  };
+  gm.OverlayView = class {
+    setMap(m) {
+      this.map = m;
+    }
+    getProjection() {
+      return null;
+    }
+  };
+  gm.OverlayView.preventMapHitsAndGesturesFrom = () => {};
+  gm.Data = class {
+    setMap() {}
+    addGeoJson() {}
+    setStyle() {}
+  };
+  page.load('src/core/pins.js', ...scripts);
+  // a player's click: GeoGuessr puts its pin there, then the scripts hear of it
+  t.click = (lat, lng) => {
+    t.maps.state.pin = { lat, lng };
+    google.fire('click', { latLng: new gm.LatLng(lat, lng), domEvent: {} });
+  };
+  return t;
+}
+
+test('Extra guesses: GeoGuessr pin sits on the closest pin, so the timer guesses it too', async () => {
+  const { page, maps, ggs, click } = pinPage('src/scripts/guesses/main.js');
+  const run = ggs.scripts.guesses.start({ pins: 1 });
+  await page.tick(1000);
+  click(48.8, 2.3); // Paris, closest to London
+  await page.tick(100);
+  click(40.4, -3.7); // Madrid, the newest
+  await page.tick(2000);
+  assert.deepEqual(plain(maps.state.pin), { lat: 48.8, lng: 2.3 });
+  // switched off mid-round: back on the newest, so toggling doesn't show the closest
+  run.stop();
+  assert.deepEqual(plain(maps.state.pin), { lat: 40.4, lng: -3.7 });
+});
+
+test('Guess in a country: GeoGuessr pin sits on the world spot, so the timer guesses it too', async () => {
+  const { page, maps, ggs, click } = pinPage(
+    'src/scripts/in-country/meta.js',
+    'src/scripts/in-country/rows.js',
+    'src/scripts/in-country/main.js',
+  );
+  ggs.scripts['in-country'].start({ country: 'AUS', world: false });
+  await page.tick(2000);
+  click(-25, 120); // the west of Australia: the Americas
+  await page.tick(2000);
+  const pin = plain(maps.state.pin);
+  assert.ok(pin.lng < -30, `pin at ${JSON.stringify(pin)}, not moved to the Americas`);
+  // a click outside the country takes the pin off
+  click(10, 10);
+  await page.tick(500);
+  assert.equal(maps.state.pin, null);
 });

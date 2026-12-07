@@ -43,6 +43,7 @@
         "src/core/board.js",
         "src/core/geo.js",
         "src/core/aid.js",
+        "src/core/pins.js",
         "src/core/mirror.js",
         "src/core/view.js",
         "src/form-parts.js",
