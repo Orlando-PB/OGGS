@@ -274,6 +274,9 @@ test('competitive guard', async t => {
     assert.equal((await guard('/ranked', {})).competitive, true);
     assert.equal((await guard('/quick-play/x', {})).competitive, true);
   });
+  await t.test('World mode, which has leaderboards', async () => {
+    assert.equal((await guard('/world', {})).competitive, true);
+  });
   await t.test('a duel with no sign of a party', async () => {
     assert.equal((await guard('/duels/D1', { rounds: [] })).competitive, true);
   });

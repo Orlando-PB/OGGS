@@ -1308,6 +1308,8 @@ section.flat .status:empty { display: none; }
   // a ranked duel opened later from a link isn't taken for the party's.
   const COMPETITIVE_PAGES = /^\/(multiplayer|competitive|ranked|quick-play|matchmaking)(\/|$)/;
   const PARTY_PAGES = /^\/(party|join)(\/|$)/;
+  // World mode has public leaderboards, so it counts as competitive too.
+  const LEADERBOARD_PAGES = /^\/world(\/|$)/;
   const LOBBY_KEY = 'ggs-lobby';
 
   function noteLobby(path = location.pathname) {
@@ -1358,6 +1360,9 @@ section.flat .status:empty { display: none; }
     const path = location.pathname;
     if (COMPETITIVE_PAGES.test(path)) {
       return Promise.resolve({ competitive: true, why: 'matchmaking page' });
+    }
+    if (LEADERBOARD_PAGES.test(path)) {
+      return Promise.resolve({ competitive: true, why: 'World mode (leaderboards)' });
     }
     const ctx = context();
     if (!ctx || ctx.mode === 'standard' || ctx.mode === 'challenge') {
