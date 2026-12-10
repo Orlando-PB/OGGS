@@ -16,19 +16,17 @@
     padding: 10px;
     user-select: none;
   }
-  .board {
-    background: var(--paper);
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    padding: 10px;
-    box-shadow: 0 8px 24px -14px rgba(31, 42, 68, .25);
-  }
   .head { display: flex; flex-direction: column; gap: 2px; min-height: 28px; margin-bottom: 8px; }
   .head .tip { color: var(--muted); }
   /* the photo is 1840x2000 */
   .stage { position: relative; aspect-ratio: 1840 / 2000; overflow: hidden; border-radius: 8px; background: #1d4f80; }
   #face { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
   #face.panning { cursor: grabbing; }
+  /* + and - in the corner, like GeoGuessr's own map */
+  .zoom { position: absolute; top: 8px; left: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .zoom button { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%;
+                 background: rgba(255, 255, 255, .7); font: 400 22px/1 system-ui, sans-serif; }
+  .zoom button:hover { background: #fff; }
   .row { display: flex; gap: 6px; align-items: center; margin-top: 8px; }
   .row .gap { flex: 1; }
   .row .hint { color: var(--muted); font-size: 12px; }
@@ -65,9 +63,14 @@
   <div class="head">
     <span class="tip" id="tip">Loading Jack…</span>
   </div>
-  <div class="stage"><canvas id="face"></canvas></div>
+  <div class="stage">
+    <canvas id="face"></canvas>
+    <div class="zoom">
+      <button type="button" id="in" title="Zoom in">+</button>
+      <button type="button" id="out" title="Zoom out">−</button>
+    </div>
+  </div>
   <div class="row">
-    <button type="button" id="fit" title="Zoom out (0)">Zoom out</button>
     <span class="hint">Scroll to zoom, drag to move</span>
     <span class="gap"></span>
     <button type="button" class="go" id="guess" disabled>Guess</button>

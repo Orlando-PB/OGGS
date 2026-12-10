@@ -108,11 +108,11 @@ function failed() {
   $('guess').disabled = !pin;
   $('tip').textContent = "Couldn't press GeoGuessr's Guess. Try again";
 }
-$('fit').addEventListener('click', fitView);
+$('in').addEventListener('click', () => zoomBy(2));
+$('out').addEventListener('click', () => zoomBy(0.5));
 
 window.addEventListener('keydown', e => {
   if (e.key === 'Enter') submit();
-  if (e.key === '0') fitView();
 });
 
 // The board is usable once Jack and the outlines are both in.

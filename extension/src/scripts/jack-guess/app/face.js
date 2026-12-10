@@ -163,6 +163,13 @@ function setView(s, x, y) {
   draw();
 }
 const fitView = () => setView(fitS, 0, 0);
+// Zooms by k, keeping canvas point (cx, cy) still.
+function zoomAt(cx, cy, k) {
+  const s = Math.min(fitS * MAX_ZOOM, Math.max(fitS, at.s * k));
+  setView(s, cx - ((cx - at.x) * s) / at.s, cy - ((cy - at.y) * s) / at.s);
+}
+// The + and - buttons zoom on the middle of the view.
+const zoomBy = k => zoomAt(face.width / 2, face.height / 2, k);
 
 // The frame is 0 px while the board is hidden between rounds; the view waits for a real size.
 function resize() {
@@ -181,9 +188,7 @@ face.addEventListener(
   e => {
     e.preventDefault();
     const [cx, cy] = toPhoto(e).canvas;
-    const s = Math.min(fitS * MAX_ZOOM, Math.max(fitS, at.s * Math.exp(-e.deltaY * 0.0015)));
-    const k = s / at.s;
-    setView(s, cx - (cx - at.x) * k, cy - (cy - at.y) * k);
+    zoomAt(cx, cy, Math.exp(-e.deltaY * 0.0015));
   },
   { passive: false },
 );
