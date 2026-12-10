@@ -99,11 +99,10 @@ section.off .name { color: rgba(28, 26, 46, .7); }
 .desc { display: block; margin-top: 2px; font-size: 12px; color: rgba(28, 26, 46, .6); }
 .desc:empty { display: none; }
 
-/* options sit under a rule, indented by a bar in the script's colour */
+/* options sit under a rule */
 .opts { margin: 0 12px 6px; padding-top: 4px; border-top: 1px dashed rgba(28, 26, 46, .2); }
 .opts:empty { display: none; }
-.opts .row { padding: 5px 4px 5px 10px; margin-left: -2px; border-left: 2px solid var(--accent);
-             border-radius: 0; font-size: 12px; color: rgba(28, 26, 46, .85); }
+.opts .row { padding: 5px 4px; font-size: 12px; color: rgba(28, 26, 46, .85); }
 .opts .row:hover { background: rgba(28, 26, 46, .04); }
 section.off .opts { display: none; }
 /* sections: a coloured bar that folds its cards away and counts the ones that are on.
