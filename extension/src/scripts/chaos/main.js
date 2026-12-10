@@ -2,16 +2,16 @@
 // script with random settings, or one of the Controls locks. While chaos runs, boot.js runs
 // ggs.chaos.mix()'s settings for every script outside Controls and UI.
 // The clocks only run while a guess map is on screen. Each round starts clean, with the first
-// effect FIRST_MS in. A drawing board stays for the rest of its round and ends the effects that
+// effect FIRST_MS in (at once at intervals under 15 s). A drawing board stays for the rest of its round and ends the effects that
 // need the map.
 // The next effect is picked a whole interval ahead so slow ones (tile filters, Minecraft) can
 // prepare; Minecraft starts only LEAD before its slot. One that isn't ready in time waits a
 // turn and a quick one goes instead.
 (() => {
   const ggs = globalThis.__ggs;
-  const EVERY = [10, 15, 20, 30, 45, 60, 90, 120]; // seconds, by the slider
+  const EVERY = [5, 10, 15, 20, 30, 45, 60, 90, 120]; // seconds, by the slider
   const LIFE_MS = 30000;
-  const FIRST_MS = 3000;
+  const FIRST_MS = 3000; // 0 at intervals under 15 s
   const TICK_MS = 250;
   // The guess map gone this long means the round is over. It can blink mid-round.
   const AWAY_MS = 1500;
@@ -163,8 +163,9 @@
   };
 
   function start(cfg) {
-    let next = FIRST_MS;
-    let span = FIRST_MS; // the countdown's full length
+    const first = () => (EVERY[cfg.every] < 15 ? 0 : FIRST_MS);
+    let next = first();
+    let span = next; // the countdown's full length
     let last = performance.now();
     let awaySince = 0;
     let lastRound = ggs.game.roundKey();
@@ -310,12 +311,12 @@
     }
     queue(next);
 
-    // A new round starts clean, with the first effect FIRST_MS in. True if effects were on.
+    // A new round starts clean, with the first effect first() in. True if effects were on.
     function resetRound(round) {
       lastRound = round;
       const gone = active.size > 0;
       active.clear();
-      next = span = FIRST_MS;
+      next = span = first();
       unqueue();
       queue(next);
       return gone;
@@ -376,7 +377,7 @@
     // The list is rebuilt when effects come or go. The bars and countdown update every tick.
     function draw(rebuild) {
       panel.$('.next .secs').textContent = `${Math.ceil(Math.max(0, next) / 1000)}s`;
-      panel.$('.next .bar i').style.width = `${(100 * Math.max(0, next)) / span}%`;
+      panel.$('.next .bar i').style.width = `${(100 * Math.max(0, next)) / Math.max(1, span)}%`;
       if (rebuild) {
         ggs.html(
           list,
