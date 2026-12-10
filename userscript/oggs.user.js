@@ -103,7 +103,6 @@ section.off .name { color: rgba(28, 26, 46, .7); }
 .opts { margin: 0 12px 6px; padding-top: 4px; border-top: 1px dashed rgba(28, 26, 46, .2); }
 .opts:empty { display: none; }
 .opts .row { padding: 5px 4px; font-size: 12px; color: rgba(28, 26, 46, .85); }
-.opts .row:hover { background: rgba(28, 26, 46, .04); }
 section.off .opts { display: none; }
 /* sections: a coloured bar that folds its cards away and counts the ones that are on.
    The cards inside take the section's colour for their shadow. */
@@ -176,8 +175,7 @@ section.flat .status:empty { display: none; }
 .tog[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .tog:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* option buttons inside a card: wrap long labels, a lone one is a full-width bar */
-.opts .boxes, .opts .boxes:hover { cursor: default; border-left: 0; margin-left: 0; padding-left: 0;
-  background: none; }
+.opts .boxes { cursor: default; padding-left: 0; }
 .opts .boxes .tog { white-space: normal; text-align: center; }
 /* off option buttons look inactive */
 .opts .tog[aria-pressed="false"] { background: transparent; border: 1.5px dashed rgba(28, 26, 46, .3);
