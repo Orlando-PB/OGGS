@@ -152,23 +152,10 @@
   const RETRY_MS = 5000;
   // Each running aid's own-up, called on a guess.
   const owners = new Set();
-  const guessed = () => {
-    if (ggs.maps.lastGuess()) for (const fn of owners) fn();
+  const onGuessed = e => {
+    if (isGuessPress(e) && ggs.maps.lastGuess()) for (const fn of owners) fn();
   };
-  window.addEventListener(
-    'click',
-    e => {
-      if (ggs.maps.guessButton()?.contains(e.target)) guessed();
-    },
-    true,
-  );
-  window.addEventListener(
-    'keydown',
-    e => {
-      if (e.code === 'Space' && !ggs.isTyping(e) && ggs.maps.guessMapElement()) guessed();
-    },
-    true,
-  );
+  for (const type of ['click', 'keydown']) window.addEventListener(type, onGuessed, true);
 
   // Lying (an aid with `lies`): each round there's a 50% chance it works from a made-up spot
   // instead of the real one. The coin and the spots are seeded like the shapes, so a reload

@@ -371,7 +371,6 @@
 
   ggs.tiles = {
     filter,
-    upload,
     reupload,
     live,
     replay,

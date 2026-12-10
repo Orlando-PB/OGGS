@@ -39,6 +39,7 @@
     }
     return null;
   }
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
   // A network or server failure is marked `transient`: worth trying again, not a sign that
   // GeoGuessr's game data has changed.
   const fetchGame = async ctx => {
@@ -174,7 +175,7 @@
     if (ctx?.mode !== 'duels') return;
     g.looking = true;
     for (let tries = 0; tries < GUESS_TRIES && guessedIn === g && g.n == null; tries++) {
-      if (tries) await new Promise(r => setTimeout(r, 1000));
+      if (tries) await sleep(1000);
       const j = await fetchGame(ctx).catch(() => null);
       if (j?.rounds) duelList = { token: ctx.token, rounds: j.rounds };
       g.n = spotRound();
@@ -264,7 +265,7 @@
   async function standardRound(ctx, key) {
     let r = null;
     for (let tries = 0; tries < TRIES; tries++) {
-      if (tries) await new Promise(res => setTimeout(res, 1000));
+      if (tries) await sleep(1000);
       if (roundKey() !== key) return noRound('Moved on while waiting');
       r = currentRound(await fetchGame(ctx));
       if (!r) return broken('standard game data has no current round');
@@ -312,7 +313,7 @@
       }
       found = duelRoundAt(streetViewSpot(), j, ctx.token, key);
       if (found.round && !found.stale) break;
-      await new Promise(r => setTimeout(r, 1000));
+      await sleep(1000);
     }
     ggs.debug(`duel lookup for ${key}: round ${found.round?.n} stale=${!!found.stale}`);
     return handOut(found, ctx.token, key);

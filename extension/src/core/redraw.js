@@ -1,4 +1,4 @@
-// Redrawn world (Minecraft world). Each panorama is redrawn once by server/minecraft.php
+// Redrawn world (Minecraft world). Each panorama is redrawn once by the server (server/minecraft.py)
 // and wrapped back over the Street View sphere. ggs.redraw.script(id, style, label) makes
 // the { start, prepare } for the script.
 //
@@ -157,6 +157,9 @@
   let limitShownFor = null;
   // t0 of generations the server hasn't answered yet.
   const inFlight = { normal: [], hq: [] };
+  const landed = (mode, t0) => {
+    inFlight[mode] = inFlight[mode].filter(t => t !== t0);
+  };
   function saveLog(fromServer) {
     if (fromServer) serverLog = Q.tidy(fromServer);
     log = Q.tidy(serverLog, inFlight);
@@ -220,7 +223,7 @@
     gens.delete(key);
     g.ctrl.abort();
     g.error = new Error('cancelled');
-    inFlight[g.mode] = inFlight[g.mode].filter(t => t !== g.t0);
+    landed(g.mode, g.t0);
     saveLog();
     bar.done(false, key);
     flush(g).then(() => ggs.tiles.repaint(key.split('/')[0]));
@@ -255,7 +258,7 @@
       const r = await server(fields, true, g.ctrl.signal);
       // Cancelled while the server was working.
       if (g.error) return;
-      inFlight[mode] = inFlight[mode].filter(t => t !== t0);
+      landed(mode, t0);
       saveLog(r.log);
       const img = new Image();
       img.src = r.image;
@@ -276,7 +279,7 @@
       // Cancelled, and already tidied up.
       if (g.error) return;
       g.error = err;
-      inFlight[mode] = inFlight[mode].filter(t => t !== t0);
+      landed(mode, t0);
       saveLog();
       ggs.log(`${style}: generation failed`, err);
       if (err.code === 'credit') pausedUntil[mode] = err.until ?? Date.now() + PAUSE_MS;
@@ -435,10 +438,8 @@
       },
     };
   }
-  Object.assign(ggs.redraw, {
-    script: (id, style, label) => ({
-      start: cfg => start(id, style, label, cfg),
-      prepare: cfg => prepare(style, cfg),
-    }),
+  ggs.redraw.script = (id, style, label) => ({
+    start: cfg => start(id, style, label, cfg),
+    prepare: cfg => prepare(style, cfg),
   });
 })();

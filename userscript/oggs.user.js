@@ -990,6 +990,7 @@ section.flat .status:empty { display: none; }
     }
     return null;
   }
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
   // A network or server failure is marked `transient`: worth trying again, not a sign that
   // GeoGuessr's game data has changed.
   const fetchGame = async ctx => {
@@ -1125,7 +1126,7 @@ section.flat .status:empty { display: none; }
     if (ctx?.mode !== 'duels') return;
     g.looking = true;
     for (let tries = 0; tries < GUESS_TRIES && guessedIn === g && g.n == null; tries++) {
-      if (tries) await new Promise(r => setTimeout(r, 1000));
+      if (tries) await sleep(1000);
       const j = await fetchGame(ctx).catch(() => null);
       if (j?.rounds) duelList = { token: ctx.token, rounds: j.rounds };
       g.n = spotRound();
@@ -1215,7 +1216,7 @@ section.flat .status:empty { display: none; }
   async function standardRound(ctx, key) {
     let r = null;
     for (let tries = 0; tries < TRIES; tries++) {
-      if (tries) await new Promise(res => setTimeout(res, 1000));
+      if (tries) await sleep(1000);
       if (roundKey() !== key) return noRound('Moved on while waiting');
       r = currentRound(await fetchGame(ctx));
       if (!r) return broken('standard game data has no current round');
@@ -1263,7 +1264,7 @@ section.flat .status:empty { display: none; }
       }
       found = duelRoundAt(streetViewSpot(), j, ctx.token, key);
       if (found.round && !found.stale) break;
-      await new Promise(r => setTimeout(r, 1000));
+      await sleep(1000);
     }
     ggs.debug(`duel lookup for ${key}: round ${found.round?.n} stale=${!!found.stale}`);
     return handOut(found, ctx.token, key);
@@ -1867,7 +1868,6 @@ section.flat .status:empty { display: none; }
 
   ggs.tiles = {
     filter,
-    upload,
     reupload,
     live,
     replay,
@@ -1994,7 +1994,7 @@ section.flat .status:empty { display: none; }
 })();
 
 // ==================== src/core/redraw.js ==========================================
-// Redrawn world (Minecraft world). Each panorama is redrawn once by server/minecraft.php
+// Redrawn world (Minecraft world). Each panorama is redrawn once by the server (server/minecraft.py)
 // and wrapped back over the Street View sphere. ggs.redraw.script(id, style, label) makes
 // the { start, prepare } for the script.
 //
@@ -2153,6 +2153,9 @@ section.flat .status:empty { display: none; }
   let limitShownFor = null;
   // t0 of generations the server hasn't answered yet.
   const inFlight = { normal: [], hq: [] };
+  const landed = (mode, t0) => {
+    inFlight[mode] = inFlight[mode].filter(t => t !== t0);
+  };
   function saveLog(fromServer) {
     if (fromServer) serverLog = Q.tidy(fromServer);
     log = Q.tidy(serverLog, inFlight);
@@ -2216,7 +2219,7 @@ section.flat .status:empty { display: none; }
     gens.delete(key);
     g.ctrl.abort();
     g.error = new Error('cancelled');
-    inFlight[g.mode] = inFlight[g.mode].filter(t => t !== g.t0);
+    landed(g.mode, g.t0);
     saveLog();
     bar.done(false, key);
     flush(g).then(() => ggs.tiles.repaint(key.split('/')[0]));
@@ -2251,7 +2254,7 @@ section.flat .status:empty { display: none; }
       const r = await server(fields, true, g.ctrl.signal);
       // Cancelled while the server was working.
       if (g.error) return;
-      inFlight[mode] = inFlight[mode].filter(t => t !== t0);
+      landed(mode, t0);
       saveLog(r.log);
       const img = new Image();
       img.src = r.image;
@@ -2272,7 +2275,7 @@ section.flat .status:empty { display: none; }
       // Cancelled, and already tidied up.
       if (g.error) return;
       g.error = err;
-      inFlight[mode] = inFlight[mode].filter(t => t !== t0);
+      landed(mode, t0);
       saveLog();
       ggs.log(`${style}: generation failed`, err);
       if (err.code === 'credit') pausedUntil[mode] = err.until ?? Date.now() + PAUSE_MS;
@@ -2431,11 +2434,9 @@ section.flat .status:empty { display: none; }
       },
     };
   }
-  Object.assign(ggs.redraw, {
-    script: (id, style, label) => ({
-      start: cfg => start(id, style, label, cfg),
-      prepare: cfg => prepare(style, cfg),
-    }),
+  ggs.redraw.script = (id, style, label) => ({
+    start: cfg => start(id, style, label, cfg),
+    prepare: cfg => prepare(style, cfg),
   });
 })();
 
@@ -3111,23 +3112,10 @@ section.flat .status:empty { display: none; }
   const RETRY_MS = 5000;
   // Each running aid's own-up, called on a guess.
   const owners = new Set();
-  const guessed = () => {
-    if (ggs.maps.lastGuess()) for (const fn of owners) fn();
+  const onGuessed = e => {
+    if (isGuessPress(e) && ggs.maps.lastGuess()) for (const fn of owners) fn();
   };
-  window.addEventListener(
-    'click',
-    e => {
-      if (ggs.maps.guessButton()?.contains(e.target)) guessed();
-    },
-    true,
-  );
-  window.addEventListener(
-    'keydown',
-    e => {
-      if (e.code === 'Space' && !ggs.isTyping(e) && ggs.maps.guessMapElement()) guessed();
-    },
-    true,
-  );
+  for (const type of ['click', 'keydown']) window.addEventListener(type, onGuessed, true);
 
   // Lying (an aid with `lies`): each round there's a 50% chance it works from a made-up spot
   // instead of the real one. The coin and the spots are seeded like the shapes, so a reload
