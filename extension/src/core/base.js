@@ -28,6 +28,8 @@
   ggs.INK = '#1c1a2e';
   ggs.PAPER = '#f5f1e8';
   ggs.YELLOW = '#fecd19';
+  // What shows where Street View is hidden: Blank screen, Radio, Minecraft while it loads.
+  ggs.BLANK = ggs.INK;
   // An outlined bar, styled inline so it works on the page and in a shadow root. Its <i> is the
   // fill: set that's width (a %) to fill it.
   ggs.bar = (width = 'auto') =>

@@ -361,8 +361,8 @@
     if (!blankTile || blankTile.width !== w || blankTile.height !== h) {
       blankTile = new OffscreenCanvas(w, h);
       const ctx = blankTile.getContext('2d');
-      // A calm blue while the picture is on its way. Black flickered.
-      ctx.fillStyle = '#35507f';
+      // Plain ggs.BLANK while the picture is on its way, as Blank screen and Radio show.
+      ctx.fillStyle = ggs.BLANK;
       ctx.fillRect(0, 0, w, h);
     }
     return blankTile;

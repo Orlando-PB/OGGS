@@ -7,7 +7,7 @@
   const hidePano = document.createElement('style');
   hidePano.textContent = `
     ${PANO_SELECTORS.join(', ')}, .widget-scene-canvas { visibility: hidden !important; }
-    body { background: #0d0a2a !important; }`;
+    body { background: ${ggs.BLANK} !important; }`;
   function showPano(show) {
     if (show) hidePano.remove();
     else (document.head ?? document.documentElement).append(hidePano);
@@ -44,9 +44,8 @@
     input[type=range] { width: 90px; accent-color: ${YELLOW}; }
     canvas { display: block; aspect-ratio: 1; cursor: pointer; }
 
-    /* stage: fills the panorama's space, GeoGuessr-purple, outline in the middle */
-    :host(.stage) { position: absolute; inset: 0;
-                    background: radial-gradient(circle at 50% 42%, #33277e 0%, #1a1450 42%, #0d0a2a 100%); }
+    /* stage: fills the panorama's space, outline in the middle */
+    :host(.stage) { position: absolute; inset: 0; background: ${ggs.BLANK}; }
     :host(.stage) .wrap { position: absolute; inset: 0; display: flex; flex-direction: column;
                           align-items: center; justify-content: center; gap: 10px; }
     :host(.stage) canvas { width: min(56vh, 48vw, 560px); }

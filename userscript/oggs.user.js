@@ -305,6 +305,8 @@ section.flat .status:empty { display: none; }
   ggs.INK = '#1c1a2e';
   ggs.PAPER = '#f5f1e8';
   ggs.YELLOW = '#fecd19';
+  // What shows where Street View is hidden: Blank screen, Radio, Minecraft while it loads.
+  ggs.BLANK = ggs.INK;
   // An outlined bar, styled inline so it works on the page and in a shadow root. Its <i> is the
   // fill: set that's width (a %) to fill it.
   ggs.bar = (width = 'auto') =>
@@ -2347,8 +2349,8 @@ section.flat .status:empty { display: none; }
     if (!blankTile || blankTile.width !== w || blankTile.height !== h) {
       blankTile = new OffscreenCanvas(w, h);
       const ctx = blankTile.getContext('2d');
-      // A calm blue while the picture is on its way. Black flickered.
-      ctx.fillStyle = '#35507f';
+      // Plain ggs.BLANK while the picture is on its way, as Blank screen and Radio show.
+      ctx.fillStyle = ggs.BLANK;
       ctx.fillRect(0, 0, w, h);
     }
     return blankTile;
@@ -3806,7 +3808,7 @@ section.flat .status:empty { display: none; }
 //     (Google's .gm-style layer), so the HUD and guess map are never touched. transform may be
 //     a function (time ms, w, h) -> string. Owners' effects are combined. null removes one.
 //   ggs.view.script(id, cfg => effect): a whole script that only sets one effect.
-//   ggs.view.mask({ over: 'pano' | 'screen', look: 'paper' | 'night', cut(w, h) }) -> { stop() }:
+//   ggs.view.mask({ over: 'pano' | 'screen', look: 'paper' | 'blank', cut(w, h) }) -> { stop() }:
 //     a sheet over the panorama (inside its element, so the HUD stays on top) or the whole
 //     window. It has holes where cut() returns SVG path data, and null hides it. The painted
 //     part swallows clicks, wheel and drags. The holes let them through.
@@ -3968,9 +3970,9 @@ section.flat .status:empty { display: none; }
       width: 3,
       shadow: 'rgba(28,26,46,.3)',
     },
-    // Near-black with a thin cream edge round the holes.
-    night: {
-      paper: '#0b0a12',
+    // ggs.BLANK with a thin cream edge round the holes.
+    blank: {
+      paper: ggs.BLANK,
       edge: 'rgba(245,241,232,.8)',
       width: 2,
       shadow: null,
@@ -7165,7 +7167,7 @@ section.flat .status:empty { display: none; }
   const hidePano = document.createElement('style');
   hidePano.textContent = `
     ${PANO_SELECTORS.join(', ')}, .widget-scene-canvas { visibility: hidden !important; }
-    body { background: #0d0a2a !important; }`;
+    body { background: ${ggs.BLANK} !important; }`;
   function showPano(show) {
     if (show) hidePano.remove();
     else (document.head ?? document.documentElement).append(hidePano);
@@ -7202,9 +7204,8 @@ section.flat .status:empty { display: none; }
     input[type=range] { width: 90px; accent-color: ${YELLOW}; }
     canvas { display: block; aspect-ratio: 1; cursor: pointer; }
 
-    /* stage: fills the panorama's space, GeoGuessr-purple, outline in the middle */
-    :host(.stage) { position: absolute; inset: 0;
-                    background: radial-gradient(circle at 50% 42%, #33277e 0%, #1a1450 42%, #0d0a2a 100%); }
+    /* stage: fills the panorama's space, outline in the middle */
+    :host(.stage) { position: absolute; inset: 0; background: ${ggs.BLANK}; }
     :host(.stage) .wrap { position: absolute; inset: 0; display: flex; flex-direction: column;
                           align-items: center; justify-content: center; gap: 10px; }
     :host(.stage) canvas { width: min(56vh, 48vw, 560px); }
@@ -10170,7 +10171,7 @@ section.flat .status:empty { display: none; }
 })();
 
 // ==================== src/scripts/blank/main.js ===================================
-// Blank screen: a dark sheet over the window (core/view.js) with one hole round the guess map
+// Blank screen: a ggs.BLANK sheet over the window (core/view.js) with one hole round the guess map
 // and its Guess button. The hole follows the map as it grows on hover. Only shown during a round,
 // and OGGS's own tab and panels sit above it.
 (() => {
@@ -10181,7 +10182,7 @@ section.flat .status:empty { display: none; }
     const r = ggs.view.guessArea();
     return r && ggs.view.shape.rect(r.left - PAD, r.top - PAD, r.width + 2 * PAD, r.height + 2 * PAD, 12);
   }
-  ggs.scripts.blank = { start: () => ggs.view.mask({ over: 'screen', look: 'night', cut }) };
+  ggs.scripts.blank = { start: () => ggs.view.mask({ over: 'screen', look: 'blank', cut }) };
 })();
 
 // ==================== src/scripts/flip/meta.js ====================================

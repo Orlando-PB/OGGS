@@ -5,7 +5,7 @@
 //     (Google's .gm-style layer), so the HUD and guess map are never touched. transform may be
 //     a function (time ms, w, h) -> string. Owners' effects are combined. null removes one.
 //   ggs.view.script(id, cfg => effect): a whole script that only sets one effect.
-//   ggs.view.mask({ over: 'pano' | 'screen', look: 'paper' | 'night', cut(w, h) }) -> { stop() }:
+//   ggs.view.mask({ over: 'pano' | 'screen', look: 'paper' | 'blank', cut(w, h) }) -> { stop() }:
 //     a sheet over the panorama (inside its element, so the HUD stays on top) or the whole
 //     window. It has holes where cut() returns SVG path data, and null hides it. The painted
 //     part swallows clicks, wheel and drags. The holes let them through.
@@ -167,9 +167,9 @@
       width: 3,
       shadow: 'rgba(28,26,46,.3)',
     },
-    // Near-black with a thin cream edge round the holes.
-    night: {
-      paper: '#0b0a12',
+    // ggs.BLANK with a thin cream edge round the holes.
+    blank: {
+      paper: ggs.BLANK,
       edge: 'rgba(245,241,232,.8)',
       width: 2,
       shadow: null,
