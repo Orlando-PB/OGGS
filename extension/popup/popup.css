@@ -1,5 +1,5 @@
-/* Same look as the store images: cream paper, dark ink, one flat accent per script, hard offset
-   shadows, no glows. The three colours match ggs.INK, ggs.PAPER and ggs.YELLOW in core/base.js.
+/* Same look as the store images: cream paper, dark ink, one flat accent per script, no
+   shadows or glows. The three colours match ggs.INK, ggs.PAPER and ggs.YELLOW in core/base.js.
    :host is for the userscript's settings panel, which uses this file in a shadow root. */
 :root, :host { --ink: #1c1a2e; --paper: #f5f1e8; --yellow: #fecd19; }
 body { width: 320px; margin: 0; padding: 14px;
@@ -13,17 +13,15 @@ h1 { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -.02em; }
 
 /* search box over the sections */
 .search input { box-sizing: border-box; width: 100%; padding: 8px 12px; font: inherit; font-size: 13px;
-  color: var(--ink); background: #fff; border: 2px solid var(--ink); border-radius: 10px;
-  box-shadow: 3px 3px 0 var(--ink); outline: none; }
-.search input:focus { box-shadow: 3px 3px 0 var(--yellow); }
+  color: var(--ink); background: #fff; border: 2px solid var(--ink); border-radius: 10px; outline: none; }
+.search input:focus { outline: 2px solid var(--yellow); outline-offset: 1px; }
 /* hides the suggestions' dropdown arrow; they still show as you type */
 .search input::-webkit-calendar-picker-indicator { display: none !important; }
 .sec[hidden], .cards > section[hidden] { display: none; }
 
 /* one card per script, its accent its section's colour (below) */
-section { --accent: var(--yellow); border-radius: 10px; background: #fff; border: 2px solid var(--ink);
-          box-shadow: 5px 5px 0 var(--accent); transition: box-shadow .15s, transform .15s; }
-section.off { background: var(--paper); border-color: rgba(28, 26, 46, .3); box-shadow: none; }
+section { --accent: var(--yellow); border-radius: 10px; background: #fff; border: 2px solid var(--ink); }
+section.off { background: var(--paper); border-color: rgba(28, 26, 46, .3); }
 section.off .name { color: rgba(28, 26, 46, .7); }
 
 .row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; cursor: pointer; }
@@ -39,7 +37,7 @@ section.off .name { color: rgba(28, 26, 46, .7); }
 .opts .row { padding: 5px 4px; font-size: 12px; color: rgba(28, 26, 46, .85); }
 section.off .opts { display: none; }
 /* sections: a coloured bar that folds its cards away and counts the ones that are on.
-   The cards inside take the section's colour for their shadow. */
+   The cards inside take the section's colour for their sliders and switches. */
 .sec { --sec: #e9e4d8; }
 .sec[data-section="guessing"] { --sec: #8ec5ff; }
 .sec[data-section="controls"] { --sec: #ff9f7a; }
@@ -55,14 +53,12 @@ section.off .opts { display: none; }
   text-transform: uppercase; color: var(--ink); }
 .sec[data-section="chaos"] .opts { margin: 0 10px 10px; padding: 6px 4px 2px; border: 0; border-radius: 8px;
   background: rgba(255, 255, 255, .85); }
-.sec[data-section="chaos"] section { box-shadow: 5px 5px 0 var(--ink); }
 /* the microphone warning: a click asks again */
 .micnote { display: block; width: calc(100% - 8px); margin: 2px 4px 6px; padding: 6px 8px; font: inherit;
   font-size: 11px; font-weight: 700; color: var(--ink); text-align: left; background: #ffe3e3;
   border: 1.5px solid #e03131; border-radius: 6px; cursor: pointer; }
 .micnote[hidden] { display: none; }
-/* Chaos mode off: raised like the section bars */
-.sec[data-section="chaos"] section.off { box-shadow: 3px 3px 0 var(--ink); }
+/* Chaos mode off */
 .sec[data-section="chaos"] section.off .name { color: var(--ink); }
 /* Chaos mode on: it runs the other scripts itself, so their sections are out of reach */
 .chaos-on .sec:not([data-section="chaos"]):not([data-section="controls"]):not([data-section="ui"]) {
@@ -71,7 +67,7 @@ section.off .opts { display: none; }
   > summary .count { display: none; }
 /* a competitive game: every script is off, so everything is out of reach */
 .blocked-note { display: none; margin: 0; padding: 8px 12px; font-weight: 700; background: #ffe3e3;
-  border: 2px solid var(--ink); border-radius: 10px; box-shadow: 3px 3px 0 var(--ink); }
+  border: 2px solid var(--ink); border-radius: 10px; }
 .blocked .blocked-note { display: block; }
 .blocked .search input { display: none; }
 .blocked > :not(.search) { opacity: .4; pointer-events: none; }
@@ -80,9 +76,8 @@ section.off .opts { display: none; }
 .chaos-on section[data-id="reverse"] { opacity: .4; pointer-events: none; }
 .sec > summary { display: flex; align-items: center; gap: 10px; padding: 10px 12px; cursor: pointer;
                  list-style: none; background: var(--sec); border: 2px solid var(--ink); border-radius: 10px;
-                 box-shadow: 3px 3px 0 var(--ink); font-size: 14px; font-weight: 800; letter-spacing: .06em;
-                 text-transform: uppercase; color: var(--ink); transition: transform .1s, box-shadow .1s; }
-.sec > summary:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
+                 font-size: 14px; font-weight: 800; letter-spacing: .06em;
+                 text-transform: uppercase; color: var(--ink); }
 .sec > summary::-webkit-details-marker { display: none; }
 .sec > summary::before { content: '▸'; width: 10px; font-size: 12px; }
 .sec[open] > summary::before { content: '▾'; }

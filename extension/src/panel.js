@@ -82,7 +82,7 @@
       'all: initial; position: fixed; left: 0; bottom: 6px; z-index: 2147483000;' +
       ` padding: 6px 10px 6px 8px; border-radius: 0 8px 8px 0; background: ${ggs.YELLOW}; color: ${ggs.INK};` +
       ' font: 800 11px/1 system-ui, sans-serif; letter-spacing: .04em;' +
-      ` cursor: pointer; box-shadow: 3px 3px 0 ${ggs.INK}; opacity: .85;`;
+      ` cursor: pointer; opacity: .85;`;
     tab.addEventListener('click', open);
     showTab();
     document.body.append(tab);
