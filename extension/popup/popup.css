@@ -34,7 +34,8 @@ section.off .name { color: rgba(28, 26, 46, .7); }
 
 /* options sit under a rule */
 .opts { margin: 0 12px 6px; padding-top: 4px; border-top: 1px dashed rgba(28, 26, 46, .2); }
-.opts:empty { display: none; }
+/* no options and no status yet: no rule either */
+.opts:empty, .opts:has(> .status:only-child:empty) { display: none; }
 .opts .row { padding: 5px 4px; font-size: 12px; color: rgba(28, 26, 46, .85); }
 section.off .opts { display: none; }
 /* sections: a coloured bar that folds its cards away and counts the ones that are on.
