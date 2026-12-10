@@ -32,10 +32,7 @@
       return;
     }
     // Same look as the popup, with its header (logo and title) as the drag bar.
-    const paper =
-      'color: #1c1a2e; background-color: #f5f1e8;' +
-      ' background-image: radial-gradient(rgba(28, 26, 46, .09) 1.3px, transparent 1.5px);' +
-      ' background-size: 22px 22px; background-position: 11px 11px;';
+    const paper = 'color: #1c1a2e; background: #f5f1e8;';
     panel = ggs.ui.panel({
       id: 'settings',
       title: `<img src="${ggs.extBase}icons/icon-128.png" alt=""><h1>Orlando's GeoGuessr Scripts</h1>`,
@@ -49,7 +46,7 @@
       .head img { width: 32px; height: 32px; }
       .head h1 { flex: 1; margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -.02em; }
       .body { width: auto; padding: 0; border: 2px solid #1c1a2e; border-top: 0;
-              border-radius: 0 0 10px 10px; background-position: 11px -3px; }
+              border-radius: 0 0 10px 10px; }
       .scroll { display: flex; flex-direction: column; gap: 14px; padding: 14px; max-height: 75vh;
                 overflow: auto; }
       .close { flex: none; width: 28px; height: 28px; font: 700 16px/1 inherit; color: inherit;

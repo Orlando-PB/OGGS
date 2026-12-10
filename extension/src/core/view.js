@@ -159,18 +159,16 @@
 
   // ---- masks ----
   const LOOKS = {
-    // Cream paper with a faint dot grid and an ink edge with a hard shadow, like the popup.
+    // Cream paper and an ink edge with a hard shadow, like the popup.
     paper: {
       paper: '#f5f1e8',
-      dot: 'rgba(28,26,46,.09)',
       edge: '#1c1a2e',
       width: 3,
       shadow: 'rgba(28,26,46,.3)',
     },
-    // Near-black with a barely-there dot grid and a thin cream edge round the holes.
+    // Near-black with a thin cream edge round the holes.
     night: {
       paper: '#0b0a12',
-      dot: 'rgba(245,241,232,.06)',
       edge: 'rgba(245,241,232,.8)',
       width: 2,
       shadow: null,
@@ -211,11 +209,8 @@
         .sheet { pointer-events: visiblePainted; cursor: default; }
       </style>
       <svg xmlns="http://www.w3.org/2000/svg">
-        <defs><pattern id="paper" width="22" height="22" patternUnits="userSpaceOnUse">
-          <rect width="22" height="22" fill="${look.paper}"/><circle cx="11" cy="11" r="1.4" fill="${look.dot}"/>
-        </pattern></defs>
         ${shadow}
-        <path class="sheet" fill-rule="evenodd" fill="url(#paper)" stroke="${look.edge}"
+        <path class="sheet" fill-rule="evenodd" fill="${look.paper}" stroke="${look.edge}"
               stroke-width="${look.width}" stroke-linejoin="round"/>
       </svg>`,
     );

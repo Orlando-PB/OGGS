@@ -65,13 +65,11 @@
       send();
     }
   });
-  ggs.panelCss = `/* Same look as the store images: cream paper with a faint dot grid, dark ink, one flat accent
-   per script, hard offset shadows, no glows. */
+  ggs.panelCss = `/* Same look as the store images: cream paper, dark ink, one flat accent per script, hard offset
+   shadows, no glows. */
 body { width: 320px; margin: 0; padding: 14px;
        font: 13px/1.4 "Avenir Next", Avenir, -apple-system, system-ui, "Segoe UI", sans-serif;
-       color: #1c1a2e; background-color: #f5f1e8;
-       background-image: radial-gradient(rgba(28, 26, 46, .09) 1.3px, transparent 1.5px);
-       background-size: 22px 22px; background-position: 11px 11px; }
+       color: #1c1a2e; background: #f5f1e8; }
 main { display: flex; flex-direction: column; gap: 14px; }
 
 header { display: flex; align-items: center; gap: 10px; margin: 0 2px 14px; }
@@ -3985,18 +3983,16 @@ section.flat .status:empty { display: none; }
 
   // ---- masks ----
   const LOOKS = {
-    // Cream paper with a faint dot grid and an ink edge with a hard shadow, like the popup.
+    // Cream paper and an ink edge with a hard shadow, like the popup.
     paper: {
       paper: '#f5f1e8',
-      dot: 'rgba(28,26,46,.09)',
       edge: '#1c1a2e',
       width: 3,
       shadow: 'rgba(28,26,46,.3)',
     },
-    // Near-black with a barely-there dot grid and a thin cream edge round the holes.
+    // Near-black with a thin cream edge round the holes.
     night: {
       paper: '#0b0a12',
-      dot: 'rgba(245,241,232,.06)',
       edge: 'rgba(245,241,232,.8)',
       width: 2,
       shadow: null,
@@ -4037,11 +4033,8 @@ section.flat .status:empty { display: none; }
         .sheet { pointer-events: visiblePainted; cursor: default; }
       </style>
       <svg xmlns="http://www.w3.org/2000/svg">
-        <defs><pattern id="paper" width="22" height="22" patternUnits="userSpaceOnUse">
-          <rect width="22" height="22" fill="${look.paper}"/><circle cx="11" cy="11" r="1.4" fill="${look.dot}"/>
-        </pattern></defs>
         ${shadow}
-        <path class="sheet" fill-rule="evenodd" fill="url(#paper)" stroke="${look.edge}"
+        <path class="sheet" fill-rule="evenodd" fill="${look.paper}" stroke="${look.edge}"
               stroke-width="${look.width}" stroke-linejoin="round"/>
       </svg>`,
     );
@@ -4722,10 +4715,7 @@ section.flat .status:empty { display: none; }
       return;
     }
     // Same look as the popup, with its header (logo and title) as the drag bar.
-    const paper =
-      'color: #1c1a2e; background-color: #f5f1e8;' +
-      ' background-image: radial-gradient(rgba(28, 26, 46, .09) 1.3px, transparent 1.5px);' +
-      ' background-size: 22px 22px; background-position: 11px 11px;';
+    const paper = 'color: #1c1a2e; background: #f5f1e8;';
     panel = ggs.ui.panel({
       id: 'settings',
       title: `<img src="${ggs.extBase}icons/icon-128.png" alt=""><h1>Orlando's GeoGuessr Scripts</h1>`,
@@ -4739,7 +4729,7 @@ section.flat .status:empty { display: none; }
       .head img { width: 32px; height: 32px; }
       .head h1 { flex: 1; margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -.02em; }
       .body { width: auto; padding: 0; border: 2px solid #1c1a2e; border-top: 0;
-              border-radius: 0 0 10px 10px; background-position: 11px -3px; }
+              border-radius: 0 0 10px 10px; }
       .scroll { display: flex; flex-direction: column; gap: 14px; padding: 14px; max-height: 75vh;
                 overflow: auto; }
       .close { flex: none; width: 28px; height: 28px; font: 700 16px/1 inherit; color: inherit;

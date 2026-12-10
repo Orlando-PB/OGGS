@@ -1,10 +1,8 @@
-/* Same look as the store images: cream paper with a faint dot grid, dark ink, one flat accent
-   per script, hard offset shadows, no glows. */
+/* Same look as the store images: cream paper, dark ink, one flat accent per script, hard offset
+   shadows, no glows. */
 body { width: 320px; margin: 0; padding: 14px;
        font: 13px/1.4 "Avenir Next", Avenir, -apple-system, system-ui, "Segoe UI", sans-serif;
-       color: #1c1a2e; background-color: #f5f1e8;
-       background-image: radial-gradient(rgba(28, 26, 46, .09) 1.3px, transparent 1.5px);
-       background-size: 22px 22px; background-position: 11px 11px; }
+       color: #1c1a2e; background: #f5f1e8; }
 main { display: flex; flex-direction: column; gap: 14px; }
 
 header { display: flex; align-items: center; gap: 10px; margin: 0 2px 14px; }
