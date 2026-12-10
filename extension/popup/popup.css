@@ -7,9 +7,8 @@ body { width: 320px; margin: 0; padding: 14px;
        color: var(--ink); background: var(--paper); }
 main { display: flex; flex-direction: column; gap: 14px; }
 
-header { display: flex; align-items: center; gap: 10px; margin: 0 2px 14px; }
-header img { width: 32px; height: 32px; }
-h1 { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -.02em; }
+/* the same type as the OGGS tab on the page */
+h1 { margin: 2px 2px 14px; font: 800 14px/1 system-ui, sans-serif; letter-spacing: .04em; }
 
 /* search box over the sections */
 .search input { box-sizing: border-box; width: 100%; padding: 8px 12px; font: inherit; font-size: 13px;

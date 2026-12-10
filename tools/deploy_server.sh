@@ -30,7 +30,7 @@ for a in draw-guess flag-guess jack-guess; do mkdir -p "$pub/src/scripts/$a" && 
 cp "$s/in-country/rows.js" "$pub/src/scripts/in-country/"
 cp -R "$s/lying-signs/worker.js" "$s/lying-signs/vendor" "$pub/src/scripts/lying-signs/"
 cp "$stage/repo/userscript/oggs.user.js" "$stage/repo/extension/icons/icon-128.png" "$pub/"
-cp "$stage/repo/extension/icons/icon-128.png" "$pub/icons/"  # the panel header icon (ggs.extBase + 'icons/')
+cp "$stage/repo/extension/icons/icon-128.png" "$pub/icons/"  # 2.1 userscripts' panel header icon (ggs.extBase + 'icons/')
 find "$stage" -name .DS_Store -delete
 
 ssh "$host" 'mkdir -p ~/oggs/data && chmod 700 ~/oggs/data'

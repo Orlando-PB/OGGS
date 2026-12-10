@@ -74,9 +74,8 @@ body { width: 320px; margin: 0; padding: 14px;
        color: var(--ink); background: var(--paper); }
 main { display: flex; flex-direction: column; gap: 14px; }
 
-header { display: flex; align-items: center; gap: 10px; margin: 0 2px 14px; }
-header img { width: 32px; height: 32px; }
-h1 { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -.02em; }
+/* the same type as the OGGS tab on the page */
+h1 { margin: 2px 2px 14px; font: 800 14px/1 system-ui, sans-serif; letter-spacing: .04em; }
 
 /* search box over the sections */
 .search input { box-sizing: border-box; width: 100%; padding: 8px 12px; font: inherit; font-size: 13px;
@@ -4707,7 +4706,7 @@ section.flat .status:empty { display: none; }
     const paper = 'color: var(--ink); background: var(--paper);';
     panel = ggs.ui.panel({
       id: 'settings',
-      title: `<img src="${ggs.extBase}icons/icon-128.png" alt=""><h1>Orlando's GeoGuessr Scripts</h1>`,
+      title: "<h1>Orlando's GeoGuessr Scripts</h1>",
       css: `
       ${css.replace(/\bbody\b/g, '.body').replace(/\bmain\b/g, '.scroll')}
       .panel { width: 348px; background: none; border: 0; box-shadow: none; backdrop-filter: none;
@@ -4715,8 +4714,7 @@ section.flat .status:empty { display: none; }
       .head { display: flex; align-items: center; gap: 10px; padding: 14px 10px 0 14px; font: inherit;
               letter-spacing: 0; text-transform: none;
               ${paper} border: 2px solid var(--ink); border-bottom: 0; border-radius: 10px 10px 0 0; }
-      .head img { width: 32px; height: 32px; }
-      .head h1 { flex: 1; margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -.02em; }
+      .head h1 { flex: 1; margin: 0; }
       .body { width: auto; padding: 0; border: 2px solid var(--ink); border-top: 0;
               border-radius: 0 0 10px 10px; }
       .scroll { display: flex; flex-direction: column; gap: 14px; padding: 14px; max-height: 75vh;
