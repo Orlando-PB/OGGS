@@ -6,20 +6,6 @@
   const ggs = globalThis.__ggs;
   const KEY = 'ggs-scratch'; // localStorage: { id, used, strokes } of the last round scratched
   const BRUSH = 22; // px, radius of a scratch
-  const BLOCKED = [
-    'pointerdown',
-    'pointermove',
-    'pointerup',
-    'mousedown',
-    'mousemove',
-    'mouseup',
-    'click',
-    'dblclick',
-    'contextmenu',
-    'wheel',
-    'touchstart',
-    'touchmove',
-  ];
   const CSS = `
     canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
     canvas.empty { cursor: not-allowed; }
@@ -69,8 +55,8 @@
     const host = document.createElement('div');
     host.setAttribute('data-ggs-view', '');
     host.style.cssText = 'all: initial; position: absolute; inset: 0; display: block; z-index: 2147483000;';
-    // input on the foil stops here, so neither Street View nor GeoGuessr see it
-    for (const t of BLOCKED) host.addEventListener(t, e => e.stopPropagation());
+    // input on the foil stops here, moves too, so neither Street View nor GeoGuessr see it
+    ggs.view.swallow(host, ['pointermove', 'mousemove']);
     const root = host.attachShadow({ mode: 'open' });
     ggs.html(
       root,

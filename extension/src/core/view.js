@@ -13,6 +13,7 @@
 //   ggs.view.shape.rect / circle / poly build that path data.
 //   ggs.view.place(host, { screen, draw(moved) }) -> { stop() }: keeps an element of your own
 //     in the panorama on screen (or on the page) every frame, as masks are. scratch uses it.
+//   ggs.view.swallow(host, extraTypes) stops clicks, wheel and touches on host, as on a mask.
 //   guessArea() is the guess map's rect with its Guess button (null outside a round).
 //   lastTile() is when the last Street View tile reached the screen (performance.now()).
 (() => {
@@ -186,6 +187,10 @@
     'touchstart',
     'touchmove',
   ];
+  // Stops input on host (plus any extra event types) from reaching Street View or GeoGuessr.
+  const swallow = (host, extra = []) => {
+    for (const type of [...BLOCKED, ...extra]) host.addEventListener(type, e => e.stopPropagation());
+  };
 
   function mask({ over, look: lookName, cut }) {
     const look = LOOKS[lookName] ?? LOOKS.paper;
@@ -195,8 +200,7 @@
     host.style.cssText =
       `all: initial; position: ${screen ? 'fixed' : 'absolute'}; inset: 0; display: block;` +
       ` z-index: ${screen ? 2147482000 : 2147483000}; pointer-events: none;`;
-    // Events on the painted sheet stop here, so neither Street View nor GeoGuessr see them.
-    for (const type of BLOCKED) host.addEventListener(type, e => e.stopPropagation());
+    swallow(host);
     const root = host.attachShadow({ mode: 'open' });
     const shadow = look.shadow
       ? `<path class="shadow" fill-rule="evenodd" fill="${look.shadow}" transform="translate(5 5)"/>`
@@ -315,6 +319,7 @@
     effect,
     script,
     mask,
+    swallow,
     shape,
     place,
     ...ggs.viewMirror,

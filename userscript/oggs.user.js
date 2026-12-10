@@ -3821,6 +3821,7 @@ section.flat .status:empty { display: none; }
 //   ggs.view.shape.rect / circle / poly build that path data.
 //   ggs.view.place(host, { screen, draw(moved) }) -> { stop() }: keeps an element of your own
 //     in the panorama on screen (or on the page) every frame, as masks are. scratch uses it.
+//   ggs.view.swallow(host, extraTypes) stops clicks, wheel and touches on host, as on a mask.
 //   guessArea() is the guess map's rect with its Guess button (null outside a round).
 //   lastTile() is when the last Street View tile reached the screen (performance.now()).
 (() => {
@@ -3994,6 +3995,10 @@ section.flat .status:empty { display: none; }
     'touchstart',
     'touchmove',
   ];
+  // Stops input on host (plus any extra event types) from reaching Street View or GeoGuessr.
+  const swallow = (host, extra = []) => {
+    for (const type of [...BLOCKED, ...extra]) host.addEventListener(type, e => e.stopPropagation());
+  };
 
   function mask({ over, look: lookName, cut }) {
     const look = LOOKS[lookName] ?? LOOKS.paper;
@@ -4003,8 +4008,7 @@ section.flat .status:empty { display: none; }
     host.style.cssText =
       `all: initial; position: ${screen ? 'fixed' : 'absolute'}; inset: 0; display: block;` +
       ` z-index: ${screen ? 2147482000 : 2147483000}; pointer-events: none;`;
-    // Events on the painted sheet stop here, so neither Street View nor GeoGuessr see them.
-    for (const type of BLOCKED) host.addEventListener(type, e => e.stopPropagation());
+    swallow(host);
     const root = host.attachShadow({ mode: 'open' });
     const shadow = look.shadow
       ? `<path class="shadow" fill-rule="evenodd" fill="${look.shadow}" transform="translate(5 5)"/>`
@@ -4123,6 +4127,7 @@ section.flat .status:empty { display: none; }
     effect,
     script,
     mask,
+    swallow,
     shape,
     place,
     ...ggs.viewMirror,
@@ -11697,20 +11702,6 @@ section.flat .status:empty { display: none; }
   const ggs = globalThis.__ggs;
   const KEY = 'ggs-scratch'; // localStorage: { id, used, strokes } of the last round scratched
   const BRUSH = 22; // px, radius of a scratch
-  const BLOCKED = [
-    'pointerdown',
-    'pointermove',
-    'pointerup',
-    'mousedown',
-    'mousemove',
-    'mouseup',
-    'click',
-    'dblclick',
-    'contextmenu',
-    'wheel',
-    'touchstart',
-    'touchmove',
-  ];
   const CSS = `
     canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
     canvas.empty { cursor: not-allowed; }
@@ -11760,8 +11751,8 @@ section.flat .status:empty { display: none; }
     const host = document.createElement('div');
     host.setAttribute('data-ggs-view', '');
     host.style.cssText = 'all: initial; position: absolute; inset: 0; display: block; z-index: 2147483000;';
-    // input on the foil stops here, so neither Street View nor GeoGuessr see it
-    for (const t of BLOCKED) host.addEventListener(t, e => e.stopPropagation());
+    // input on the foil stops here, moves too, so neither Street View nor GeoGuessr see it
+    ggs.view.swallow(host, ['pointermove', 'mousemove']);
     const root = host.attachShadow({ mode: 'open' });
     ggs.html(
       root,
