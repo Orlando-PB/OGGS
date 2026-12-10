@@ -43,7 +43,7 @@
       .head { display: flex; align-items: center; gap: 10px; padding: 14px 10px 0 14px; font: inherit;
               letter-spacing: 0; text-transform: none;
               ${paper} border: 2px solid var(--ink); border-bottom: 0; border-radius: 10px 10px 0 0; }
-      .head h1 { flex: 1; margin: 0; }
+      .head h1 { flex: 1; margin: 0; padding-left: 24px; } /* centred: 14 + 24 = 10 + the close button's 28 */
       .body { width: auto; padding: 0; border: 2px solid var(--ink); border-top: 0;
               border-radius: 0 0 10px 10px; }
       .scroll { display: flex; flex-direction: column; gap: 14px; padding: 14px; max-height: 75vh;
