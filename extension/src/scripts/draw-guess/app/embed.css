@@ -1,7 +1,7 @@
 /* Fits the country-matcher page into the in-game overlay iframe: just the board, no side panel.
    The stage follows the frame's width. The frame's height follows the board (shim.js reports it
    to main.js), so there's no blank space under it. */
-:root { --stage: calc(100vw - 40px); }
+:root { --stage: calc(100vw - 20px); }
 /* after a guess there are no buttons */
 .toolbar:not(:has(> :not([hidden]))) { display: none; }
 /* Guess looks like GeoGuessr's own (green, bold italic capitals), since that one is hidden. */
@@ -27,7 +27,8 @@ html, body { height: 100%; overflow: hidden; }
 .wrap { max-width: none; height: 100%; padding: 10px; }
 .wrap > h1, .wrap > .sub, .hint, .side { display: none !important; }
 .grid { grid-template-columns: auto !important; justify-content: end; height: 100%; }
-.board { padding: 10px; }
+/* The frame is already the card, so the board isn't a second one inside it. */
+.board { padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; }
 .stage { width: var(--stage); height: var(--stage); }
 .stage > canvas {
   background: radial-gradient(circle, rgba(255, 255, 255, .55) 1px, transparent 1.2px) 0 0 / 22px 22px, #cfe7f5;
