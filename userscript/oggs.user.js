@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OGGS - Orlando's GeoGuessr Scripts
 // @namespace    https://github.com/Orlando-PB/OGGS
-// @version      2.1.0
+// @version      2.2.0
 // @description  A collection of fun GeoGuessr extension scripts. Made by Orlando with love.
 // @author       Orlando
 // @homepageURL  https://github.com/Orlando-PB/OGGS
@@ -191,7 +191,19 @@ section.flat .status:empty { display: none; }
 .slider .text { flex-basis: 100%; }
 /* a slider whose marks say it all (Scream to look, Lag) */
 .slider .text:empty { display: none; }
-.slider input[type=range] { flex-basis: 100%; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.slider input[type=range] { flex-basis: 100%; height: 16px; margin: 0; appearance: none; background: none;
+                            cursor: pointer; }
+/* drawn like the stops slider below, so it keeps its colours on hover and drag */
+.slider input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px;
+  background: linear-gradient(to right, var(--accent) var(--x, 0), #45434f 0); }
+.slider input::-moz-range-track { height: 6px; border-radius: 3px; background: #45434f; }
+.slider input::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--accent); }
+/* one rule each: a browser drops a whole rule over a pseudo-element it doesn't know */
+.slider input::-webkit-slider-thumb { appearance: none; margin-top: -5px; width: 16px; height: 16px;
+  border-radius: 50%; background: var(--accent); border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(28, 26, 46, .25);
+  box-sizing: border-box; }
+.slider input::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--accent);
+  border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(28, 26, 46, .25); box-sizing: border-box; }
 .slider .marks { flex-basis: 100%; display: flex; justify-content: space-between; font-size: 11px;
                  color: rgba(28, 26, 46, .5); }
 .slider .marks .on { color: var(--ink); font-weight: 800; }
@@ -4483,8 +4495,10 @@ section.flat .status:empty { display: none; }
       if (config(meta, settings)[`auto_${key}`]) mark(meta.id, key, null);
       setFlat(meta, key, value);
     };
-    // With `steps`, the label shows the name of the stop the slider is on.
+    // --x is how far along the slider is, for its filled track. With `steps`, the label shows
+    // the name of the stop it's on.
     function marks(box, opt) {
+      box.style.setProperty('--x', `${((box.value - box.min) / (box.max - box.min)) * 100}%`);
       if (!opt?.steps) return;
       box.closest('.slider').querySelector('.val').textContent = opt.steps[box.value - opt.min] ?? '';
     }
@@ -12132,9 +12146,9 @@ section.flat .status:empty { display: none; }
         label: 'New effect every',
         type: 'slider',
         min: 0,
-        max: 7,
-        default: 3,
-        steps: ['10 s', '15 s', '20 s', '30 s', '45 s', '1 min', '90 s', '2 min'],
+        max: 8,
+        default: 4,
+        steps: ['5 s', '10 s', '15 s', '20 s', '30 s', '45 s', '1 min', '90 s', '2 min'],
       },
       // a warning, shown only while the microphone isn't allowed; clicking it asks again
       { key: 'micNote', label: 'Mic effects disabled · click to allow the microphone', type: 'mic' },
@@ -12148,16 +12162,16 @@ section.flat .status:empty { display: none; }
 // script with random settings, or one of the Controls locks. While chaos runs, boot.js runs
 // ggs.chaos.mix()'s settings for every script outside Controls and UI.
 // The clocks only run while a guess map is on screen. Each round starts clean, with the first
-// effect FIRST_MS in. A drawing board stays for the rest of its round and ends the effects that
+// effect FIRST_MS in (at once at intervals under 15 s). A drawing board stays for the rest of its round and ends the effects that
 // need the map.
 // The next effect is picked a whole interval ahead so slow ones (tile filters, Minecraft) can
 // prepare; Minecraft starts only LEAD before its slot. One that isn't ready in time waits a
 // turn and a quick one goes instead.
 (() => {
   const ggs = globalThis.__ggs;
-  const EVERY = [10, 15, 20, 30, 45, 60, 90, 120]; // seconds, by the slider
+  const EVERY = [5, 10, 15, 20, 30, 45, 60, 90, 120]; // seconds, by the slider
   const LIFE_MS = 30000;
-  const FIRST_MS = 3000;
+  const FIRST_MS = 3000; // 0 at intervals under 15 s
   const TICK_MS = 250;
   // The guess map gone this long means the round is over. It can blink mid-round.
   const AWAY_MS = 1500;
@@ -12309,8 +12323,9 @@ section.flat .status:empty { display: none; }
   };
 
   function start(cfg) {
-    let next = FIRST_MS;
-    let span = FIRST_MS; // the countdown's full length
+    const first = () => (EVERY[cfg.every] < 15 ? 0 : FIRST_MS);
+    let next = first();
+    let span = next; // the countdown's full length
     let last = performance.now();
     let awaySince = 0;
     let lastRound = ggs.game.roundKey();
@@ -12456,12 +12471,12 @@ section.flat .status:empty { display: none; }
     }
     queue(next);
 
-    // A new round starts clean, with the first effect FIRST_MS in. True if effects were on.
+    // A new round starts clean, with the first effect first() in. True if effects were on.
     function resetRound(round) {
       lastRound = round;
       const gone = active.size > 0;
       active.clear();
-      next = span = FIRST_MS;
+      next = span = first();
       unqueue();
       queue(next);
       return gone;
@@ -12522,7 +12537,7 @@ section.flat .status:empty { display: none; }
     // The list is rebuilt when effects come or go. The bars and countdown update every tick.
     function draw(rebuild) {
       panel.$('.next .secs').textContent = `${Math.ceil(Math.max(0, next) / 1000)}s`;
-      panel.$('.next .bar i').style.width = `${(100 * Math.max(0, next)) / span}%`;
+      panel.$('.next .bar i').style.width = `${(100 * Math.max(0, next)) / Math.max(1, span)}%`;
       if (rebuild) {
         ggs.html(
           list,
