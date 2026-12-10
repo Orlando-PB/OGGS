@@ -63,10 +63,8 @@ function toWorld(r, [x, y]) {
 // ---- the board ----
 
 let stage = 'load';
-let runId = 0;
 
 function reset() {
-  runId++;
   pin = null;
   $('guess').disabled = true;
   stage = 'pick';
