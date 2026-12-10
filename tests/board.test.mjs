@@ -16,7 +16,7 @@ function boardPage() {
   maps.state.onPress = () => {
     guessed = true;
   };
-  page.load('src/core/geo.js', 'src/core/aid.js', 'src/core/board.js');
+  page.load('src/core/geo.js', 'src/core/aid.js', 'src/core/board.js', 'src/core/pins.js');
   fakeGoogle(page);
   ggs.game = {
     roundKey: () => 'G|1',

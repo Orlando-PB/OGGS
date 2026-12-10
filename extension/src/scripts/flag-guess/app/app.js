@@ -161,6 +161,7 @@ window.addEventListener('message', e => {
   if (d.ggs === 'placed') placed(!!d.ok);
   if (d.ggs === 'failed' && stage === 'done') setStage('failed');
   if (d.ggs === 'strict') strict = !!d.on;
+  if (d.ggs === 'pin') marks.setPin(d, () => view && drawPick());
   if (d.ggs === 'answer') answerLL = typeof d.lat === 'number' ? { lat: d.lat, lng: d.lng } : null;
 });
 

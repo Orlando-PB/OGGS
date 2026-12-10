@@ -27,16 +27,6 @@
     return [...area.querySelectorAll('button')].find(b => /^\s*guess\s*$/i.test(b.textContent)) ?? null;
   };
   const guessButton = () => first(GUESS_BUTTON_SELECTORS) ?? labelledGuess();
-  // GeoGuessr's own guess pin (guessed, never seen live). The extra-guesses script hides it
-  // so its pins all look the same.
-  const GUESS_PIN_SELECTORS = ['[class*="guess-map_"] [class*="marker_"]', '[data-qa="guess-marker"]'];
-  // The whole pin round a matched element: its outermost ancestor that also matches.
-  const pinRoot = el => {
-    const sel = GUESS_PIN_SELECTORS.join(', ');
-    let root = el;
-    while (root.parentElement?.matches(sel)) root = root.parentElement;
-    return root;
-  };
 
   // ---- constructor hooks: see every Map / StreetViewPanorama GeoGuessr makes ----
   // hook('StreetViewPanorama', (instance, args) => ...). Wrapped once google.maps exists.
@@ -228,7 +218,6 @@
       mapViaFiber: el && mapFromFiber(el),
       mapsSeenByHook: made('Map').length,
       guessButton: guessButton(),
-      guessPin: first(GUESS_PIN_SELECTORS),
       buttonsNearMap:
         [...(guessMapElement()?.closest(GUESS_AREA)?.querySelectorAll('button') ?? [])]
           .map(
@@ -254,8 +243,6 @@
     pressSpace,
     guessButton,
     GUESS_AREA,
-    GUESS_PIN_SELECTORS,
-    pinRoot,
     panorama,
     panoramas,
     panoramaEls,

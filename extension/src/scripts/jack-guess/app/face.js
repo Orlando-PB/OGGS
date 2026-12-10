@@ -28,8 +28,6 @@ let fitS = 1;
 // the guess, in photo px
 // biome-ignore lint/style/useConst: set in app.js
 let pin = null;
-// GeoGuessr's own pin picture (the player's avatar), sent by the page once it has one
-let pinPicture = null;
 
 const loadImage = src =>
   new Promise((done, fail) => {
@@ -103,47 +101,8 @@ function draw() {
   fctx.clearRect(0, 0, face.width, face.height);
   fctx.imageSmoothingQuality = 'high';
   fctx.drawImage(base, x, y, IW * s, IH * s);
-  if (pin) drawPin(toCanvas(pin));
-}
-
-// Like GeoGuessr's guess pin: the player's picture in a white ring, its point on the spot.
-// Drawn at CSS-pixel size, so it looks the same on any screen.
-const PIN_R = 15;
-function drawPin([cx, cy]) {
-  const k = devicePixelRatio;
-  const r = PIN_R * k;
-  const oy = cy - r - 7 * k;
-  fctx.save();
-  fctx.shadowColor = 'rgba(0, 0, 0, .45)';
-  fctx.shadowBlur = 6 * k;
-  fctx.shadowOffsetY = 2 * k;
-  fctx.fillStyle = '#fff';
-  fctx.beginPath();
-  fctx.moveTo(cx, cy);
-  fctx.lineTo(cx - 6 * k, oy + r * 0.7);
-  fctx.lineTo(cx + 6 * k, oy + r * 0.7);
-  fctx.closePath();
-  fctx.arc(cx, oy, r + 3 * k, 0, 2 * Math.PI);
-  fctx.fill();
-  fctx.restore();
-  fctx.save();
-  fctx.beginPath();
-  fctx.arc(cx, oy, r, 0, 2 * Math.PI);
-  fctx.clip();
-  if (pinPicture?.complete && pinPicture.naturalWidth)
-    fctx.drawImage(pinPicture, cx - r, oy - r, 2 * r, 2 * r);
-  else {
-    fctx.fillStyle = '#1a1b3a';
-    fctx.fill();
-  }
-  fctx.restore();
-}
-
-function setPinPicture(src) {
-  if (!src || pinPicture?.src === src) return;
-  pinPicture = new Image();
-  pinPicture.onload = draw;
-  pinPicture.src = src;
+  // GeoGuessr's own pin picture (marks.js)
+  if (pin) marks.drawPin(fctx, toCanvas(pin));
 }
 
 const toCanvas = ([X, Y]) => [at.x + X * at.s, at.y + Y * at.s];

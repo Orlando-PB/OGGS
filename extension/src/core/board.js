@@ -16,6 +16,8 @@
 //   'answer' { lat, lng } each round when `answer` is set (lat null until it's known)
 //   'placed' { ok } after each 'guess': whether the pin went down. Show the answer only when ok.
 //   'failed' { why } when GeoGuessr's Guess couldn't be pressed
+//   'pin' { src, w, h } GeoGuessr's pin picture (core/pins.js): once ready, and again after each
+//     placed pin, in case it changed
 //   plus whatever the script posts.
 (() => {
   const ggs = globalThis.__ggs;
@@ -140,6 +142,7 @@
       ready() {
         ready = true;
         queued.splice(0).forEach(post);
+        post({ ggs: 'pin', ...ggs.pins.look() });
       },
       height(d) {
         boardH = d.h;
@@ -176,6 +179,7 @@
       }
       placed = true;
       status('');
+      ggs.pins.grab().then(l => l && post({ ggs: 'pin', ...l }));
       return true;
     }
 

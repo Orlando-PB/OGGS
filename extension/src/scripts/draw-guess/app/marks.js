@@ -1,14 +1,10 @@
-// Map markers shared by the draw-guess and flag-guess boards (flag-guess loads this file by
-// relative path): the guess pin, the flag on the round's real spot and the dashed line between
-// them. Drawing only. Nothing here reads or sends anything.
+// Map markers shared by the boards (flag-guess and jack-guess load this file by relative path):
+// the guess pin, the flag on the round's real spot and the dashed line between them. Drawing
+// only. Nothing here reads or sends anything.
 (() => {
-  // The pin's tip is at 0,0. Same shape as app.js's PIN_D, which comes from country-matcher.
-  const PIN = 'M0,0 C-5,-12 -16,-19 -16,-30 A16,16 0 1 1 16,-30 C16,-19 5,-12 0,0Z';
   const FLAG = 'M-3.5,7 V-7.5 M-3.5,-7.5 L7,-4 L-3.5,-0.5 Z';
   const INK = '#1f2a44';
-  const PIN_RED = '#d9480f';
   const GREEN = '#2b8a3e';
-  const pinPath = new Path2D(PIN);
   const flagPath = new Path2D(FLAG);
 
   // SVG for the answer: the line and a flag in a green disc, placed with setAnswer().
@@ -22,28 +18,36 @@
     for (const [k, v] of Object.entries({ x1: gx, y1: gy, x2: ax, y2: ay })) line.setAttribute(k, v);
   }
 
-  // Canvas versions of the same three, for boards drawn on a canvas.
-  function drawPin(ctx, [x, y]) {
+  // GeoGuessr's own pin picture, sent by the page ('pin' { src, w, h }, core/pins.js). Each board
+  // passes its redraw, run once the picture has loaded.
+  let pin = null;
+  function setPin({ src, w, h }, redraw) {
+    const img = new Image();
+    img.onload = () => {
+      pin = { img, w, h };
+      redraw?.();
+    };
+    img.src = src;
+  }
+  // The pin with its tip on x, y, at its size on the page whatever the canvas's own size.
+  // Nothing until the picture is in.
+  function drawPin(ctx, [x, y], alpha = 1) {
+    if (!pin) return;
+    const scale = ctx.canvas.width / (ctx.canvas.clientWidth || ctx.canvas.width);
+    const [w, h] = [pin.w * scale, pin.h * scale];
     ctx.save();
-    ctx.translate(x, y);
-
-    ctx.fillStyle = 'rgba(0,0,0,.25)';
-    ctx.beginPath();
-    ctx.ellipse(0, 1, 7, 2.5, 0, 0, 2 * Math.PI);
-    ctx.fill();
-
-    ctx.fillStyle = PIN_RED;
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 3;
-    ctx.fill(pinPath);
-    ctx.stroke(pinPath);
-
-    ctx.fillStyle = '#fff';
-    ctx.beginPath();
-    ctx.arc(0, -30, 6, 0, 2 * Math.PI);
-    ctx.fill();
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(pin.img, x - w / 2, y - h, w, h);
     ctx.restore();
   }
+  // The same picture as SVG, tip at 0,0, for boards drawn in SVG. scale is SVG units per CSS px.
+  function pinSvg(scale) {
+    if (!pin) return '';
+    const [w, h] = [pin.w * scale, pin.h * scale];
+    return `<image href="${pin.img.src}" x="${-w / 2}" y="${-h}" width="${w}" height="${h}"/>`;
+  }
+
+  // Canvas version of the answer, for boards drawn on a canvas.
   function drawAnswer(ctx, [gx, gy], [ax, ay]) {
     ctx.save();
     ctx.globalAlpha = 0.75;
@@ -76,5 +80,5 @@
     ctx.restore();
   }
 
-  globalThis.marks = { answerSvg, setAnswer, drawPin, drawAnswer };
+  globalThis.marks = { answerSvg, setAnswer, setPin, drawPin, pinSvg, drawAnswer };
 })();

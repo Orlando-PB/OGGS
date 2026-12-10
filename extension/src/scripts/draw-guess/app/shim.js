@@ -289,6 +289,12 @@
       case 'failed':
         onFailed();
         break;
+      case 'pin':
+        marks.setPin(d, () => {
+          redraw();
+          placePin();
+        });
+        break;
     }
   });
 
@@ -302,7 +308,20 @@
     });
   }
 
+  // GeoGuessr's pin picture (marks.js, sent as 'pin') in place of country-matcher's pin, on the
+  // canvas and on the reveal map, at the same size on the page as GeoGuessr's.
+  function usePagePin() {
+    drawPin = (xy, alpha = 1) => marks.drawPin(ctx, xy, alpha);
+    const basePlace = placePin;
+    placePin = () => {
+      const svg = document.getElementById('map');
+      setHtml(document.getElementById('pin'), marks.pinSvg(900 / (svg.clientWidth || 900)));
+      basePlace();
+    };
+  }
+
   window.addEventListener('load', () => {
+    usePagePin();
     oneStep();
     matcher.catch(err => showError(err.message));
     toParent({ ggs: 'ready' });

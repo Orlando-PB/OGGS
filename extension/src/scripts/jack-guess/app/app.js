@@ -6,8 +6,8 @@
 // of Jack's nose is the north of its country.
 // Talks to the page only by postMessage. Up: 'ready', 'height', 'pick' { guess } on each click
 // (the page puts GeoGuessr's pin there) and 'go' on Guess. Down: 'reset' each round, 'placed'
-// { ok } after a pick, 'failed' when GeoGuessr's Guess couldn't be pressed, and 'pin' { src },
-// the picture in GeoGuessr's own pin.
+// { ok } after a pick, 'failed' when GeoGuessr's Guess couldn't be pressed, and 'pin' { src, w, h },
+// GeoGuessr's own pin as a picture (core/pins.js).
 const { mercY, fromMercY, wrap, shapeOf, rowAt, alongRow } = countryRows;
 
 let geo = null;
@@ -123,7 +123,7 @@ window.addEventListener('message', e => {
   if (d.ggs === 'reset') started.then(reset);
   if (d.ggs === 'placed') placed(!!d.ok);
   if (d.ggs === 'failed') failed();
-  if (d.ggs === 'pin') setPinPicture(d.src);
+  if (d.ggs === 'pin') marks.setPin(d, draw);
 });
 
 // The page sizes the frame to the board (plus the body's 10px padding top and bottom).

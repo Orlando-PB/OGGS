@@ -164,7 +164,6 @@ function pinPage(...scripts) {
   const { page, ggs, google } = t;
   ggs.html = () => {};
   ggs.game.guessed = () => false;
-  ggs.maps.GUESS_PIN_SELECTORS = ['.pin'];
   ggs.maps.clearGuess = () => {
     t.maps.state.pin = null;
   };
