@@ -6290,12 +6290,15 @@ section.flat .status:empty { display: none; }
 })();
 
 // ==================== src/scripts/blind/main.js ===================================
-// Blind map: a plain tile layer over the guess map, the whole world in view, and dragging,
-// zooming and the controls off. It's an overlay map type, so it works with any map style, and
-// pins and lines still draw on top. The view is reset whenever the map resizes (it grows on
-// hover) or GeoGuessr resets its options.
+// Blind map: plain tiles as the guess map's base map and again as an overlay, the whole world in
+// view, and dragging, zooming and the controls off. The overlay covers any map style the base
+// can't replace, and pins and lines still draw on top. The map's own background is the same
+// colour, so ground the tiles haven't reached yet is blank too. The view is reset the moment the
+// map resizes (it grows on hover), and on the next tick if GeoGuessr resets its options.
 (() => {
   const ggs = globalThis.__ggs;
+  const BLANK = '#e9e4d8';
+  const TYPE = 'ggs-blind';
   const WORLD = { north: 72, south: -58, west: -180, east: 180 };
   const LOCKED = {
     gestureHandling: 'none',
@@ -6311,7 +6314,7 @@ section.flat .status:empty { display: none; }
     if (!tile) {
       const c = Object.assign(document.createElement('canvas'), { width: 256, height: 256 });
       const g = c.getContext('2d');
-      g.fillStyle = '#e9e4d8';
+      g.fillStyle = BLANK;
       g.fillRect(0, 0, 256, 256);
       tile = c.toDataURL();
     }
@@ -6322,6 +6325,7 @@ section.flat .status:empty { display: none; }
     const { map } = ctx;
     const div = map.getDiv();
     const size = `${div.offsetWidth}x${div.offsetHeight}`;
+    if (map.getMapTypeId() !== TYPE) map.setMapTypeId(TYPE);
     if (size !== ctx.size || map.get('draggable') !== false) {
       ctx.size = size;
       map.setOptions(LOCKED);
@@ -6331,18 +6335,29 @@ section.flat .status:empty { display: none; }
 
   ggs.scripts.blind = ggs.aid('blind', {
     usesLocation: false,
-    attach({ map, gm }) {
+    attach(ctx) {
+      const { map, gm } = ctx;
+      const div = map.getDiv();
       // GeoGuessr's own values, put back on stop
       const saved = Object.fromEntries(Object.keys(LOCKED).map(k => [k, map.get(k)]));
-      const layer = new gm.ImageMapType({
-        getTileUrl: blankTile,
-        tileSize: new gm.Size(256, 256),
-        name: 'blind',
-      });
+      const savedType = map.getMapTypeId();
+      const savedBackground = div.style.backgroundColor;
+      const blank = () =>
+        new gm.ImageMapType({ getTileUrl: blankTile, tileSize: new gm.Size(256, 256), name: 'blind' });
+      const layer = blank();
+      map.mapTypes.set(TYPE, blank());
       map.overlayMapTypes.push(layer);
+      div.style.backgroundColor = BLANK;
+      const resized = new ResizeObserver(() => lockView(ctx));
+      resized.observe(div);
+      lockView(ctx);
       return () => {
+        resized.disconnect();
         const i = map.overlayMapTypes.getArray().indexOf(layer);
         if (i >= 0) map.overlayMapTypes.removeAt(i);
+        map.setMapTypeId(savedType);
+        div.style.backgroundColor = savedBackground;
+        ctx.size = null;
         map.setOptions(saved);
       };
     },
