@@ -163,8 +163,6 @@
   };
 
   function start(cfg) {
-    // What's on shows in its own panel. This clears a list older versions left.
-    ggs.status('chaos', '');
     let next = FIRST_MS;
     let span = FIRST_MS; // the countdown's full length
     let last = performance.now();
@@ -412,7 +410,6 @@
         active.clear();
         for (const kind of Object.values(LOCKS)) ggs.lock[kind]('chaos', false);
         panel.destroy();
-        ggs.status('chaos', '');
       },
     };
   }

@@ -377,6 +377,5 @@
     repaint,
     preload,
     prerender,
-    count: () => records.length,
   };
 })();

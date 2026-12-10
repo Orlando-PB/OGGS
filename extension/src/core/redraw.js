@@ -201,20 +201,6 @@
   const pausedUntil = { normal: 0, hq: 0 };
   const paused = mode => pausedUntil[mode] > Date.now();
   const allowed = mode => !paused(mode) && Q.left(log, mode, caps[mode]).left > 0;
-  const stats = { uploads: 0, tiles: 0, swapped: 0 };
-  ggs.redraw = {
-    debug: () => ({
-      active: active && { id: active.id, style: active.style },
-      tiles: ggs.tiles.count(),
-      ...stats,
-      gens: [...gens].map(([id, g]) => ({
-        id,
-        image: !!g.image,
-        pending: g.pending.length,
-        error: g.error?.message ?? null,
-      })),
-    }),
-  };
 
   // Aborts the request. The server may still finish and count it if it had already reached
   // the image API. The tiles get their real pictures back, and coming back to that panorama
@@ -314,9 +300,7 @@
   // One filter for every style, at order 0. lying-signs runs after it, sees a canvas and
   // leaves it alone.
   ggs.tiles.filter((rec, source) => {
-    stats.uploads++;
     if (!active || !rec.key || !(source instanceof HTMLImageElement)) return source;
-    stats.tiles++;
     const id = rec.key.pano;
     const mode = modeOf(active.cfg);
     const g = gens.get(`${id}/${active.style}/${mode}`);
@@ -366,7 +350,7 @@
   function reupload(g, m, { rec, img, tw, th }) {
     try {
       const k = rec.key;
-      if (ggs.tiles.reupload(rec, m ? crop(g, m, k.x, k.y, k.z, tw, th) : img, 0)) stats.swapped++;
+      ggs.tiles.reupload(rec, m ? crop(g, m, k.x, k.y, k.z, tw, th) : img, 0);
     } catch (err) {
       ggs.log('redraw: re-upload failed', err);
     }
@@ -438,8 +422,10 @@
       },
     };
   }
-  ggs.redraw.script = (id, style, label) => ({
-    start: cfg => start(id, style, label, cfg),
-    prepare: cfg => prepare(style, cfg),
-  });
+  ggs.redraw = {
+    script: (id, style, label) => ({
+      start: cfg => start(id, style, label, cfg),
+      prepare: cfg => prepare(style, cfg),
+    }),
+  };
 })();
