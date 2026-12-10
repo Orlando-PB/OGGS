@@ -6311,7 +6311,10 @@ section.flat .status:empty { display: none; }
       const div = map.getDiv();
       // GeoGuessr's own values, put back on stop
       const saved = Object.fromEntries(Object.keys(LOCKED).map(k => [k, map.get(k)]));
-      const savedType = map.getMapTypeId();
+      // A map made without a mapTypeId reports none, and setMapTypeId(undefined) would leave it
+      // blank, so it gets the default back.
+      const own = map.getMapTypeId();
+      const savedType = own && own !== TYPE ? own : 'roadmap';
       const savedBackground = div.style.backgroundColor;
       const blank = () =>
         new gm.ImageMapType({ getTileUrl: blankTile, tileSize: new gm.Size(256, 256), name: 'blind' });
