@@ -150,8 +150,10 @@
       if (config(meta, settings)[`auto_${key}`]) mark(meta.id, key, null);
       setFlat(meta, key, value);
     };
-    // With `steps`, the label shows the name of the stop the slider is on.
+    // --x is how far along the slider is, for its filled track. With `steps`, the label shows
+    // the name of the stop it's on.
     function marks(box, opt) {
+      box.style.setProperty('--x', `${((box.value - box.min) / (box.max - box.min)) * 100}%`);
       if (!opt?.steps) return;
       box.closest('.slider').querySelector('.val').textContent = opt.steps[box.value - opt.min] ?? '';
     }
