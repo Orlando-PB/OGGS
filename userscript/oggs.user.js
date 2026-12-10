@@ -3430,20 +3430,13 @@ section.flat .status:empty { display: none; }
 })();
 
 // ==================== src/core/pins.js ============================================
-// GeoGuessr's guess pin as a picture, for scripts and boards that draw their own pins. GeoGuessr
-// draws its pins with three.js on a see-through canvas over the guess map (outside Google's
-// .gm-style), so that canvas's pixels are the pin. grab() copies them in the frame they're drawn
-// and trims to the pin. The picture is kept in localStorage, so the next game has it from the
-// start, and every grab replaces it, so it follows GeoGuessr's design and the player's avatar.
-//   ggs.pins.look() -> { src, w, h }: the picture (a data URL), w x h in CSS px, tip at bottom
-//     centre. A plain pin until one has been grabbed.
-//   ggs.pins.grab() -> Promise of the new look, or null when no pin showed up in time.
-//   ggs.pins.make(ctx, latLng, { onClick, onCopied, copy }) -> overlay, for ctx.add() (core/aid.js)
-//     onClick: the pin takes clicks (and keeps them off the map). Without it clicks go through.
-//     onCopied: called once the pin has been grabbed (or given up on). Until then GeoGuessr's own
-//       pin must stay on latLng, as that's the pin being grabbed.
-//     copy: false to use the last look without grabbing.
-//   ggs.pins.HIDE_CSS hides GeoGuessr's pins. Their canvas can still be read while it's hidden.
+// GeoGuessr's guess pin as a picture. GeoGuessr draws its pins with three.js on a see-through
+// canvas over the map, so grab() copies that canvas's pixels, trimmed to the pin, and keeps them
+// in localStorage. Every grab replaces it, so it follows GeoGuessr's design.
+//   look() -> { src, w, h } in CSS px, tip at bottom centre (a plain pin until the first grab)
+//   grab() -> Promise of the new look, or null.  HIDE_CSS hides GeoGuessr's pins.
+//   make(ctx, latLng, { onClick, onCopied, copy }) -> map overlay for ctx.add(). GeoGuessr's own
+//     pin must stay on latLng until onCopied, as that's the pin being grabbed.
 (() => {
   const ggs = globalThis.__ggs;
   const KEY = 'ggs-pin';
