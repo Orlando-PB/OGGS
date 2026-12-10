@@ -46,8 +46,8 @@
     'position:absolute;top:8px;left:8px;z-index:10;display:flex;flex-direction:column;' +
     'align-items:flex-start;gap:6px;pointer-events:none;';
   const NOTE_CSS =
-    'padding:4px 9px;border-radius:6px;background:#fecd19;color:#1c1a2e;' +
-    'font:800 13px/1.2 system-ui,sans-serif;box-shadow:3px 3px 0 #1c1a2e;';
+    `padding:4px 9px;border-radius:6px;background:${ggs.YELLOW};color:${ggs.INK};` +
+    `font:800 13px/1.2 system-ui,sans-serif;box-shadow:3px 3px 0 ${ggs.INK};`;
   function notesIn(div) {
     let box = div.querySelector(':scope > [data-ggs-notes]');
     if (!box) {

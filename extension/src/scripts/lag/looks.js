@@ -40,7 +40,7 @@
     .wheel span { position: absolute; left: 50%; top: 50%; width: 4px; height: 12px; margin: -6px -2px;
                   border-radius: 2px; background: #fff; animation: fade .9s linear infinite; }
     .dots { display: flex; gap: 7px; padding: 13px 16px; border-radius: 999px; }
-    .dots i { width: 9px; height: 9px; border-radius: 50%; background: #fecd19;
+    .dots i { width: 9px; height: 9px; border-radius: 50%; background: ${ggs.YELLOW};
               animation: hop 1s ease-in-out infinite; }
     .dots i:nth-child(2) { animation-delay: .15s; }
     .dots i:nth-child(3) { animation-delay: .3s; }
@@ -56,27 +56,26 @@
     .pill { display: flex; align-items: center; gap: 9px; padding: 8px 15px 8px 11px; border-radius: 999px;
             white-space: nowrap; }
     .pill i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .3);
-              border-top-color: #fecd19; box-sizing: border-box; animation: turn .8s linear infinite; }
+              border-top-color: ${ggs.YELLOW}; box-sizing: border-box; animation: turn .8s linear infinite; }
     .pct { width: 60px; height: 60px; display: grid; place-items: center; border-radius: 50%; font-size: 14px; }
     .pct::before { content: ''; position: absolute; inset: 6px; border-radius: 50%;
-                   border: 3px solid rgba(255, 255, 255, .2); border-left-color: #fecd19;
+                   border: 3px solid rgba(255, 255, 255, .2); border-left-color: ${ggs.YELLOW};
                    animation: turn 1.1s linear infinite; }
     .ping { padding: 6px 11px; border-radius: 6px; font: 700 12px/1 ui-monospace, Menlo, Consolas, monospace;
             white-space: nowrap; }
     .ping b { color: #ff6b5b; }
-    .ping .ok { color: #fecd19; }
-    .card { width: 230px; padding: 12px 14px; background: #f5f1e8; color: #1c1a2e; border: 2px solid #1c1a2e;
+    .ping .ok { color: ${ggs.YELLOW}; }
+    .card { width: 230px; padding: 12px 14px; background: ${ggs.PAPER}; color: ${ggs.INK}; border: 2px solid ${ggs.INK};
             border-radius: 10px; box-shadow: 4px 4px 0 rgba(28, 26, 46, .35); }
     .card p { margin: 0 0 8px; font-weight: 800; }
     .card span { float: right; font-variant-numeric: tabular-nums; }
     .card small { display: block; font-size: 11px; opacity: .6; }
-    .card u { display: block; height: 10px; border: 1.5px solid #1c1a2e; border-radius: 6px; overflow: hidden;
-              margin-bottom: 6px; }
-    .bar { display: block; height: 100%; width: 0; background: #fecd19; transition: width .15s; }
+    .card b { margin-bottom: 6px; }
+    .bar { display: block; height: 100%; width: 0; background: ${ggs.YELLOW}; transition: width .15s; }
     .top { position: absolute; height: 4px; overflow: hidden; }
-    .top .bar { box-shadow: 0 0 10px #fecd19; }
+    .top .bar { box-shadow: 0 0 10px ${ggs.YELLOW}; }
     .badge { padding: 5px 9px; border-radius: 5px; font-size: 12px; }
-    .badge b { color: #fecd19; }
+    .badge b { color: ${ggs.YELLOW}; }
     .fog { position: absolute; background: rgba(255, 255, 255, .42); backdrop-filter: saturate(.4);
            animation: in .6s; transition: opacity .25s; }
     .dialog { width: 340px; padding: 22px 24px 18px; background: #fff; color: #202124; border-radius: 8px;

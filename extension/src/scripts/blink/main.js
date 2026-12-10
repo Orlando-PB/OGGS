@@ -14,18 +14,13 @@
   // visibility. Only during a round, since the results screen's map is a .gm-style too.
   const HIDE_CSS =
     '.gm-style:not([class*="guess-map"] *, [data-qa="guess-map"] *) { opacity: 0 !important; }';
-  const INK = '#1c1a2e';
-  const YELLOW = '#fecd19';
   const BAR_CSS =
     'position:fixed;z-index:2147481000;height:4px;' +
-    `background:${YELLOW};box-shadow:0 -1px 0 ${INK};pointer-events:none;`;
+    `background:${ggs.YELLOW};box-shadow:0 -1px 0 ${ggs.INK};pointer-events:none;`;
   const CARD_CSS = `position:fixed;z-index:2147481000;transform:translate(-50%,-50%);flex-direction:column;
-    align-items:center;gap:10px;font:800 18px/1 system-ui,sans-serif;letter-spacing:.04em;color:${INK};
+    align-items:center;gap:10px;font:800 18px/1 system-ui,sans-serif;letter-spacing:.04em;color:${ggs.INK};
     pointer-events:none;`;
-  const CARD_HTML =
-    '<span></span>' +
-    `<b style="display:block;width:160px;height:8px;border:1.5px solid ${INK};border-radius:6px;overflow:hidden">
-      <i style="display:block;height:100%;width:0;background:${YELLOW}"></i></b>`;
+  const CARD_HTML = `<span></span>${ggs.bar('160px')}`;
 
   function start(cfg) {
     let ms = MS[cfg.shown] ?? 5000;

@@ -66,10 +66,12 @@
     }
   });
   ggs.panelCss = `/* Same look as the store images: cream paper, dark ink, one flat accent per script, hard offset
-   shadows, no glows. */
+   shadows, no glows. The three colours match ggs.INK, ggs.PAPER and ggs.YELLOW in core/base.js.
+   :host is for the userscript's settings panel, which uses this file in a shadow root. */
+:root, :host { --ink: #1c1a2e; --paper: #f5f1e8; --yellow: #fecd19; }
 body { width: 320px; margin: 0; padding: 14px;
        font: 13px/1.4 "Avenir Next", Avenir, -apple-system, system-ui, "Segoe UI", sans-serif;
-       color: #1c1a2e; background: #f5f1e8; }
+       color: var(--ink); background: var(--paper); }
 main { display: flex; flex-direction: column; gap: 14px; }
 
 header { display: flex; align-items: center; gap: 10px; margin: 0 2px 14px; }
@@ -78,17 +80,17 @@ h1 { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -.02em; }
 
 /* search box over the sections */
 .search input { box-sizing: border-box; width: 100%; padding: 8px 12px; font: inherit; font-size: 13px;
-  color: #1c1a2e; background: #fff; border: 2px solid #1c1a2e; border-radius: 10px;
-  box-shadow: 3px 3px 0 #1c1a2e; outline: none; }
-.search input:focus { box-shadow: 3px 3px 0 #fecd19; }
+  color: var(--ink); background: #fff; border: 2px solid var(--ink); border-radius: 10px;
+  box-shadow: 3px 3px 0 var(--ink); outline: none; }
+.search input:focus { box-shadow: 3px 3px 0 var(--yellow); }
 /* hides the suggestions' dropdown arrow; they still show as you type */
 .search input::-webkit-calendar-picker-indicator { display: none !important; }
 .sec[hidden], .cards > section[hidden] { display: none; }
 
 /* one card per script, its accent its section's colour (below) */
-section { --accent: #fecd19; border-radius: 10px; background: #fff; border: 2px solid #1c1a2e;
+section { --accent: var(--yellow); border-radius: 10px; background: #fff; border: 2px solid var(--ink);
           box-shadow: 5px 5px 0 var(--accent); transition: box-shadow .15s, transform .15s; }
-section.off { background: #f5f1e8; border-color: rgba(28, 26, 46, .3); box-shadow: none; }
+section.off { background: var(--paper); border-color: rgba(28, 26, 46, .3); box-shadow: none; }
 section.off .name { color: rgba(28, 26, 46, .7); }
 
 .row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; cursor: pointer; }
@@ -114,22 +116,22 @@ section.off .opts { display: none; }
 /* Chaos mode: its card alone, no fold, on a rainbow */
 .sec.lone .cards { margin-top: 0; }
 .sec[data-section="chaos"] section, .sec[data-section="chaos"] section.off {
-  --accent: #8a5cff; border-color: #1c1a2e;
+  --accent: #8a5cff; border-color: var(--ink);
   background: linear-gradient(120deg, #ff4d4d, #ff9a1f, #ffd51f, #3ecf6a, #2fa8ff, #8a5cff, #ff4fd1); }
 /* its name like the section bars, its settings on a light panel so they read on the strong colours */
 .sec[data-section="chaos"] .name { font-size: 14px; font-weight: 800; letter-spacing: .06em;
-  text-transform: uppercase; color: #1c1a2e; }
+  text-transform: uppercase; color: var(--ink); }
 .sec[data-section="chaos"] .opts { margin: 0 10px 10px; padding: 6px 4px 2px; border: 0; border-radius: 8px;
   background: rgba(255, 255, 255, .85); }
-.sec[data-section="chaos"] section { box-shadow: 5px 5px 0 #1c1a2e; }
+.sec[data-section="chaos"] section { box-shadow: 5px 5px 0 var(--ink); }
 /* the microphone warning: a click asks again */
 .micnote { display: block; width: calc(100% - 8px); margin: 2px 4px 6px; padding: 6px 8px; font: inherit;
-  font-size: 11px; font-weight: 700; color: #1c1a2e; text-align: left; background: #ffe3e3;
+  font-size: 11px; font-weight: 700; color: var(--ink); text-align: left; background: #ffe3e3;
   border: 1.5px solid #e03131; border-radius: 6px; cursor: pointer; }
 .micnote[hidden] { display: none; }
 /* Chaos mode off: raised like the section bars */
-.sec[data-section="chaos"] section.off { box-shadow: 3px 3px 0 #1c1a2e; }
-.sec[data-section="chaos"] section.off .name { color: #1c1a2e; }
+.sec[data-section="chaos"] section.off { box-shadow: 3px 3px 0 var(--ink); }
+.sec[data-section="chaos"] section.off .name { color: var(--ink); }
 /* Chaos mode on: it runs the other scripts itself, so their sections are out of reach */
 .chaos-on .sec:not([data-section="chaos"]):not([data-section="controls"]):not([data-section="ui"]) {
   opacity: .4; pointer-events: none; }
@@ -137,7 +139,7 @@ section.off .opts { display: none; }
   > summary .count { display: none; }
 /* a competitive game: every script is off, so everything is out of reach */
 .blocked-note { display: none; margin: 0; padding: 8px 12px; font-weight: 700; background: #ffe3e3;
-  border: 2px solid #1c1a2e; border-radius: 10px; box-shadow: 3px 3px 0 #1c1a2e; }
+  border: 2px solid var(--ink); border-radius: 10px; box-shadow: 3px 3px 0 var(--ink); }
 .blocked .blocked-note { display: block; }
 .blocked .search input { display: none; }
 .blocked > :not(.search) { opacity: .4; pointer-events: none; }
@@ -145,14 +147,14 @@ section.off .opts { display: none; }
 /* in Controls, but chaos runs it */
 .chaos-on section[data-id="reverse"] { opacity: .4; pointer-events: none; }
 .sec > summary { display: flex; align-items: center; gap: 10px; padding: 10px 12px; cursor: pointer;
-                 list-style: none; background: var(--sec); border: 2px solid #1c1a2e; border-radius: 10px;
-                 box-shadow: 3px 3px 0 #1c1a2e; font-size: 14px; font-weight: 800; letter-spacing: .06em;
-                 text-transform: uppercase; color: #1c1a2e; transition: transform .1s, box-shadow .1s; }
-.sec > summary:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 #1c1a2e; }
+                 list-style: none; background: var(--sec); border: 2px solid var(--ink); border-radius: 10px;
+                 box-shadow: 3px 3px 0 var(--ink); font-size: 14px; font-weight: 800; letter-spacing: .06em;
+                 text-transform: uppercase; color: var(--ink); transition: transform .1s, box-shadow .1s; }
+.sec > summary:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
 .sec > summary::-webkit-details-marker { display: none; }
 .sec > summary::before { content: '▸'; width: 10px; font-size: 12px; }
 .sec[open] > summary::before { content: '▾'; }
-.sec > summary .count { margin-left: auto; padding: 2px 8px; border: 1.5px solid #1c1a2e; border-radius: 999px;
+.sec > summary .count { margin-left: auto; padding: 2px 8px; border: 1.5px solid var(--ink); border-radius: 999px;
                         background: #fff; font-size: 11px; font-weight: 800; letter-spacing: 0;
                         text-transform: none; }
 .sec > summary .count:empty { display: none; }
@@ -160,7 +162,7 @@ section.off .opts { display: none; }
 .sec section { --accent: var(--sec); }
 /* the box strips (Controls, UI): no card, never faded, since the boxes show what's on */
 section[data-id="controls"], section[data-id="controls"].off, section[data-id="ui"], section[data-id="ui"].off {
-  --accent: #1c1a2e; background: none; border: 0; border-radius: 0; box-shadow: none; }
+  --accent: var(--ink); background: none; border: 0; border-radius: 0; box-shadow: none; }
 section[data-id="controls"] .status:empty, section[data-id="ui"] .status:empty { display: none; }
 section[data-id="controls"] .status, section[data-id="ui"] .status { padding: 0 0 4px; font-size: 11px;
   color: rgba(28, 26, 46, .5); }
@@ -170,9 +172,9 @@ section[data-id="ui"] .part + .part .boxes { padding-top: 0; }
 section.flat .row { gap: 6px; cursor: default; }
 section.flat .status:empty { display: none; }
 .tog { flex: none; padding: 4px 7px; border-radius: 5px; border: 1.5px solid rgba(28, 26, 46, .55);
-       background: #ebe5d6; color: #1c1a2e; font: inherit; font-size: 11px; font-weight: 700; line-height: 1.2;
+       background: #ebe5d6; color: var(--ink); font: inherit; font-size: 11px; font-weight: 700; line-height: 1.2;
        cursor: pointer; }
-.tog[aria-pressed="true"] { background: #1c1a2e; border-color: #1c1a2e; color: #f5f1e8; }
+.tog[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .tog:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* option buttons inside a card: wrap long labels, a lone one is a full-width bar */
 .opts .boxes, .opts .boxes:hover { cursor: default; border-left: 0; margin-left: 0; padding-left: 0;
@@ -181,7 +183,7 @@ section.flat .status:empty { display: none; }
 /* off option buttons look inactive */
 .opts .tog[aria-pressed="false"] { background: transparent; border: 1.5px dashed rgba(28, 26, 46, .3);
   color: rgba(28, 26, 46, .55); }
-.opts .tog[aria-pressed="false"]:hover { border-color: rgba(28, 26, 46, .6); color: #1c1a2e; }
+.opts .tog[aria-pressed="false"]:hover { border-color: rgba(28, 26, 46, .6); color: var(--ink); }
 .opts .more summary { padding: 4px 10px; font-size: 11px; color: rgba(28, 26, 46, .45); cursor: pointer;
   list-style: none; }
 .opts .more summary::before { content: '▸ '; }
@@ -195,7 +197,7 @@ section.flat .status:empty { display: none; }
 .slider input[type=range] { flex-basis: 100%; margin: 0; accent-color: var(--accent); cursor: pointer; }
 .slider .marks { flex-basis: 100%; display: flex; justify-content: space-between; font-size: 11px;
                  color: rgba(28, 26, 46, .5); }
-.slider .marks .on { color: #1c1a2e; font-weight: 800; }
+.slider .marks .on { color: var(--ink); font-weight: 800; }
 .slider .stops { flex-basis: 100%; position: relative; padding-top: 14px; cursor: pointer; outline: none;
                  touch-action: none; }
 .stops .track { position: absolute; left: 0; right: 0; top: 3px; height: 6px; border-radius: 3px;
@@ -205,7 +207,7 @@ section.flat .status:empty { display: none; }
 .stops .track b { position: absolute; left: var(--x, 0); top: 50%; width: 16px; height: 16px; border-radius: 50%;
                   transform: translate(-50%, -50%); background: var(--accent); border: 2px solid #fff;
                   box-shadow: 0 0 0 1px rgba(28, 26, 46, .25); box-sizing: border-box; }
-.stops:focus-visible .track b { outline: 2px solid #1c1a2e; outline-offset: 1px; }
+.stops:focus-visible .track b { outline: 2px solid var(--ink); outline-offset: 1px; }
 .stops .marks span { white-space: nowrap; }
 /* each label is as wide as its bold version, so picking one doesn't shift the others */
 .stops .marks span { display: inline-flex; flex-direction: column; align-items: center; }
@@ -217,7 +219,7 @@ section.flat .status:empty { display: none; }
           border-radius: 999px; background: rgba(28, 26, 46, .2); cursor: pointer; transition: background .15s; }
 .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px;
                  border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .35); transition: transform .15s; }
-.switch:checked { background: #1c1a2e; }
+.switch:checked { background: var(--ink); }
 .switch:checked::after { transform: translateX(14px); }
 .opts .switch { width: 28px; height: 16px; }
 .opts .switch::after { width: 12px; height: 12px; }
@@ -226,12 +228,12 @@ section.flat .status:empty { display: none; }
 .switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* dropdowns */
-.opts select { flex: none; max-width: 150px; font: inherit; font-size: 12px; color: #1c1a2e; background: #fff;
-  border: 1.5px solid #1c1a2e; border-radius: 6px; padding: 3px 6px; cursor: pointer; }
+.opts select { flex: none; max-width: 150px; font: inherit; font-size: 12px; color: var(--ink); background: #fff;
+  border: 1.5px solid var(--ink); border-radius: 6px; padding: 3px 6px; cursor: pointer; }
 
 /* text fields and status lines */
-.opts .field { flex: none; width: 110px; font: inherit; font-size: 12px; color: #1c1a2e; background: #fff;
-  border: 1.5px solid #1c1a2e; border-radius: 6px; padding: 3px 6px; }
+.opts .field { flex: none; width: 110px; font: inherit; font-size: 12px; color: var(--ink); background: #fff;
+  border: 1.5px solid var(--ink); border-radius: 6px; padding: 3px 6px; }
 .opts .field:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .opts .status { padding: 2px 4px 6px 10px; font-size: 11px; color: rgba(28, 26, 46, .5); }
 .opts .status:empty { display: none; }
@@ -295,6 +297,15 @@ section.flat .status:empty { display: none; }
   };
   // Set localStorage.ggsDebug = 1 for debug logging.
   if (ggs.store.get('ggsDebug')) ggs.debug = ggs.log;
+  // The OGGS look: dark ink, cream paper and one yellow. popup.css has the same three as variables.
+  ggs.INK = '#1c1a2e';
+  ggs.PAPER = '#f5f1e8';
+  ggs.YELLOW = '#fecd19';
+  // An outlined bar, styled inline so it works on the page and in a shadow root. Its <i> is the
+  // fill: set that's width (a %) to fill it.
+  ggs.bar = (width = 'auto') =>
+    `<b style="display:block;width:${width};height:8px;border:1.5px solid ${ggs.INK};border-radius:6px;overflow:hidden">` +
+    `<i style="display:block;height:100%;width:0;background:${ggs.YELLOW};transition:width .1s"></i></b>`;
   ggs.esc = s => String(s ?? '').replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 
   // Street View tile URLs, and the pano/x/y/zoom in them.
@@ -2994,8 +3005,8 @@ section.flat .status:empty { display: none; }
     'position:absolute;top:8px;left:8px;z-index:10;display:flex;flex-direction:column;' +
     'align-items:flex-start;gap:6px;pointer-events:none;';
   const NOTE_CSS =
-    'padding:4px 9px;border-radius:6px;background:#fecd19;color:#1c1a2e;' +
-    'font:800 13px/1.2 system-ui,sans-serif;box-shadow:3px 3px 0 #1c1a2e;';
+    `padding:4px 9px;border-radius:6px;background:${ggs.YELLOW};color:${ggs.INK};` +
+    `font:800 13px/1.2 system-ui,sans-serif;box-shadow:3px 3px 0 ${ggs.INK};`;
   function notesIn(div) {
     let box = div.querySelector(':scope > [data-ggs-notes]');
     if (!box) {
@@ -3985,8 +3996,8 @@ section.flat .status:empty { display: none; }
   const LOOKS = {
     // Cream paper and an ink edge with a hard shadow, like the popup.
     paper: {
-      paper: '#f5f1e8',
-      edge: '#1c1a2e',
+      paper: ggs.PAPER,
+      edge: ggs.INK,
       width: 3,
       shadow: 'rgba(28,26,46,.3)',
     },
@@ -4715,7 +4726,7 @@ section.flat .status:empty { display: none; }
       return;
     }
     // Same look as the popup, with its header (logo and title) as the drag bar.
-    const paper = 'color: #1c1a2e; background: #f5f1e8;';
+    const paper = 'color: var(--ink); background: var(--paper);';
     panel = ggs.ui.panel({
       id: 'settings',
       title: `<img src="${ggs.extBase}icons/icon-128.png" alt=""><h1>Orlando's GeoGuessr Scripts</h1>`,
@@ -4725,10 +4736,10 @@ section.flat .status:empty { display: none; }
                overflow: visible; }
       .head { display: flex; align-items: center; gap: 10px; padding: 14px 10px 0 14px; font: inherit;
               letter-spacing: 0; text-transform: none;
-              ${paper} border: 2px solid #1c1a2e; border-bottom: 0; border-radius: 10px 10px 0 0; }
+              ${paper} border: 2px solid var(--ink); border-bottom: 0; border-radius: 10px 10px 0 0; }
       .head img { width: 32px; height: 32px; }
       .head h1 { flex: 1; margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -.02em; }
-      .body { width: auto; padding: 0; border: 2px solid #1c1a2e; border-top: 0;
+      .body { width: auto; padding: 0; border: 2px solid var(--ink); border-top: 0;
               border-radius: 0 0 10px 10px; }
       .scroll { display: flex; flex-direction: column; gap: 14px; padding: 14px; max-height: 75vh;
                 overflow: auto; }
@@ -4763,9 +4774,9 @@ section.flat .status:empty { display: none; }
     // Bottom-left corner, over the Street View "Google" mark.
     tab.style.cssText =
       'all: initial; position: fixed; left: 0; bottom: 6px; z-index: 2147483000;' +
-      ' padding: 6px 10px 6px 8px; border-radius: 0 8px 8px 0; background: #fecd19; color: #1c1a2e;' +
+      ` padding: 6px 10px 6px 8px; border-radius: 0 8px 8px 0; background: ${ggs.YELLOW}; color: ${ggs.INK};` +
       ' font: 800 11px/1 system-ui, sans-serif; letter-spacing: .04em;' +
-      ' cursor: pointer; box-shadow: 3px 3px 0 #1c1a2e; opacity: .85;';
+      ` cursor: pointer; box-shadow: 3px 3px 0 ${ggs.INK}; opacity: .85;`;
     tab.addEventListener('click', open);
     showTab();
     document.body.append(tab);
@@ -10338,18 +10349,13 @@ section.flat .status:empty { display: none; }
   // visibility. Only during a round, since the results screen's map is a .gm-style too.
   const HIDE_CSS =
     '.gm-style:not([class*="guess-map"] *, [data-qa="guess-map"] *) { opacity: 0 !important; }';
-  const INK = '#1c1a2e';
-  const YELLOW = '#fecd19';
   const BAR_CSS =
     'position:fixed;z-index:2147481000;height:4px;' +
-    `background:${YELLOW};box-shadow:0 -1px 0 ${INK};pointer-events:none;`;
+    `background:${ggs.YELLOW};box-shadow:0 -1px 0 ${ggs.INK};pointer-events:none;`;
   const CARD_CSS = `position:fixed;z-index:2147481000;transform:translate(-50%,-50%);flex-direction:column;
-    align-items:center;gap:10px;font:800 18px/1 system-ui,sans-serif;letter-spacing:.04em;color:${INK};
+    align-items:center;gap:10px;font:800 18px/1 system-ui,sans-serif;letter-spacing:.04em;color:${ggs.INK};
     pointer-events:none;`;
-  const CARD_HTML =
-    '<span></span>' +
-    `<b style="display:block;width:160px;height:8px;border:1.5px solid ${INK};border-radius:6px;overflow:hidden">
-      <i style="display:block;height:100%;width:0;background:${YELLOW}"></i></b>`;
+  const CARD_HTML = `<span></span>${ggs.bar('160px')}`;
 
   function start(cfg) {
     let ms = MS[cfg.shown] ?? 5000;
@@ -10858,7 +10864,7 @@ section.flat .status:empty { display: none; }
     .wheel span { position: absolute; left: 50%; top: 50%; width: 4px; height: 12px; margin: -6px -2px;
                   border-radius: 2px; background: #fff; animation: fade .9s linear infinite; }
     .dots { display: flex; gap: 7px; padding: 13px 16px; border-radius: 999px; }
-    .dots i { width: 9px; height: 9px; border-radius: 50%; background: #fecd19;
+    .dots i { width: 9px; height: 9px; border-radius: 50%; background: ${ggs.YELLOW};
               animation: hop 1s ease-in-out infinite; }
     .dots i:nth-child(2) { animation-delay: .15s; }
     .dots i:nth-child(3) { animation-delay: .3s; }
@@ -10874,27 +10880,26 @@ section.flat .status:empty { display: none; }
     .pill { display: flex; align-items: center; gap: 9px; padding: 8px 15px 8px 11px; border-radius: 999px;
             white-space: nowrap; }
     .pill i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .3);
-              border-top-color: #fecd19; box-sizing: border-box; animation: turn .8s linear infinite; }
+              border-top-color: ${ggs.YELLOW}; box-sizing: border-box; animation: turn .8s linear infinite; }
     .pct { width: 60px; height: 60px; display: grid; place-items: center; border-radius: 50%; font-size: 14px; }
     .pct::before { content: ''; position: absolute; inset: 6px; border-radius: 50%;
-                   border: 3px solid rgba(255, 255, 255, .2); border-left-color: #fecd19;
+                   border: 3px solid rgba(255, 255, 255, .2); border-left-color: ${ggs.YELLOW};
                    animation: turn 1.1s linear infinite; }
     .ping { padding: 6px 11px; border-radius: 6px; font: 700 12px/1 ui-monospace, Menlo, Consolas, monospace;
             white-space: nowrap; }
     .ping b { color: #ff6b5b; }
-    .ping .ok { color: #fecd19; }
-    .card { width: 230px; padding: 12px 14px; background: #f5f1e8; color: #1c1a2e; border: 2px solid #1c1a2e;
+    .ping .ok { color: ${ggs.YELLOW}; }
+    .card { width: 230px; padding: 12px 14px; background: ${ggs.PAPER}; color: ${ggs.INK}; border: 2px solid ${ggs.INK};
             border-radius: 10px; box-shadow: 4px 4px 0 rgba(28, 26, 46, .35); }
     .card p { margin: 0 0 8px; font-weight: 800; }
     .card span { float: right; font-variant-numeric: tabular-nums; }
     .card small { display: block; font-size: 11px; opacity: .6; }
-    .card u { display: block; height: 10px; border: 1.5px solid #1c1a2e; border-radius: 6px; overflow: hidden;
-              margin-bottom: 6px; }
-    .bar { display: block; height: 100%; width: 0; background: #fecd19; transition: width .15s; }
+    .card b { margin-bottom: 6px; }
+    .bar { display: block; height: 100%; width: 0; background: ${ggs.YELLOW}; transition: width .15s; }
     .top { position: absolute; height: 4px; overflow: hidden; }
-    .top .bar { box-shadow: 0 0 10px #fecd19; }
+    .top .bar { box-shadow: 0 0 10px ${ggs.YELLOW}; }
     .badge { padding: 5px 9px; border-radius: 5px; font-size: 12px; }
-    .badge b { color: #fecd19; }
+    .badge b { color: ${ggs.YELLOW}; }
     .fog { position: absolute; background: rgba(255, 255, 255, .42); backdrop-filter: saturate(.4);
            animation: in .6s; transition: opacity .25s; }
     .dialog { width: 340px; padding: 22px 24px 18px; background: #fff; color: #202124; border-radius: 8px;
@@ -11313,7 +11318,7 @@ section.flat .status:empty { display: none; }
         const text = pick(LABELS);
         const speed = pick(['12 KB/s', '3 KB/s', '0 KB/s']);
         el = ep.show(
-          `<div class="lag card"><p>${text}</p><u><i class="bar"></i></u><span>0%</span>` +
+          `<div class="lag card"><p>${text}</p>${ggs.bar()}<span>0%</span>` +
             `<small>${speed}</small></div>`,
           at,
         );
@@ -11325,7 +11330,7 @@ section.flat .status:empty { display: none; }
         });
       }
       if (!el) return;
-      const bar = el.querySelector('.bar');
+      const bar = el.querySelector('i');
       const pct = el.querySelector('span');
       let p = 0;
       ep.every(150, () => {
@@ -11713,7 +11718,6 @@ section.flat .status:empty { display: none; }
   const ggs = globalThis.__ggs;
   const KEY = 'ggs-scratch'; // localStorage: { id, used, strokes } of the last round scratched
   const BRUSH = 22; // px, radius of a scratch
-  const INK = '#1c1a2e';
   const BLOCKED = [
     'pointerdown',
     'pointermove',
@@ -11732,12 +11736,10 @@ section.flat .status:empty { display: none; }
     canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
     canvas.empty { cursor: not-allowed; }
     .meter { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%);
-             display: flex; align-items: center; gap: 8px; padding: 5px 10px; background: #f5f1e8;
-             border: 2px solid ${INK}; border-radius: 999px; box-shadow: 3px 3px 0 rgba(28,26,46,.3);
+             display: flex; align-items: center; gap: 8px; padding: 5px 10px; background: ${ggs.PAPER};
+             border: 2px solid ${ggs.INK}; border-radius: 999px; box-shadow: 3px 3px 0 rgba(28,26,46,.3);
              font: 700 11px/1 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: .06em;
-             text-transform: uppercase; color: ${INK}; pointer-events: none; }
-    .meter b { width: 90px; height: 8px; border: 1.5px solid ${INK}; border-radius: 6px; overflow: hidden; }
-    .meter i { display: block; height: 100%; background: #fecd19; transition: width .1s; }
+             text-transform: uppercase; color: ${ggs.INK}; pointer-events: none; }
   `;
 
   // Reload-proof id of the current round, or null without a location (then nothing is kept).
@@ -11782,7 +11784,7 @@ section.flat .status:empty { display: none; }
     // input on the foil stops here, so neither Street View nor GeoGuessr see it
     for (const t of BLOCKED) host.addEventListener(t, e => e.stopPropagation());
     const root = host.attachShadow({ mode: 'open' });
-    ggs.html(root, `<style>${CSS}</style><canvas></canvas><div class="meter">Scratch <b><i></i></b></div>`);
+    ggs.html(root, `<style>${CSS}</style><canvas></canvas><div class="meter">Scratch ${ggs.bar('90px')}</div>`);
     const canvas = root.querySelector('canvas');
     const bar = root.querySelector('.meter i');
     const g = canvas.getContext('2d');

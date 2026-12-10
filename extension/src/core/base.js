@@ -24,6 +24,15 @@
   };
   // Set localStorage.ggsDebug = 1 for debug logging.
   if (ggs.store.get('ggsDebug')) ggs.debug = ggs.log;
+  // The OGGS look: dark ink, cream paper and one yellow. popup.css has the same three as variables.
+  ggs.INK = '#1c1a2e';
+  ggs.PAPER = '#f5f1e8';
+  ggs.YELLOW = '#fecd19';
+  // An outlined bar, styled inline so it works on the page and in a shadow root. Its <i> is the
+  // fill: set that's width (a %) to fill it.
+  ggs.bar = (width = 'auto') =>
+    `<b style="display:block;width:${width};height:8px;border:1.5px solid ${ggs.INK};border-radius:6px;overflow:hidden">` +
+    `<i style="display:block;height:100%;width:0;background:${ggs.YELLOW};transition:width .1s"></i></b>`;
   ggs.esc = s => String(s ?? '').replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 
   // Street View tile URLs, and the pano/x/y/zoom in them.

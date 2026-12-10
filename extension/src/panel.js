@@ -32,7 +32,7 @@
       return;
     }
     // Same look as the popup, with its header (logo and title) as the drag bar.
-    const paper = 'color: #1c1a2e; background: #f5f1e8;';
+    const paper = 'color: var(--ink); background: var(--paper);';
     panel = ggs.ui.panel({
       id: 'settings',
       title: `<img src="${ggs.extBase}icons/icon-128.png" alt=""><h1>Orlando's GeoGuessr Scripts</h1>`,
@@ -42,10 +42,10 @@
                overflow: visible; }
       .head { display: flex; align-items: center; gap: 10px; padding: 14px 10px 0 14px; font: inherit;
               letter-spacing: 0; text-transform: none;
-              ${paper} border: 2px solid #1c1a2e; border-bottom: 0; border-radius: 10px 10px 0 0; }
+              ${paper} border: 2px solid var(--ink); border-bottom: 0; border-radius: 10px 10px 0 0; }
       .head img { width: 32px; height: 32px; }
       .head h1 { flex: 1; margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -.02em; }
-      .body { width: auto; padding: 0; border: 2px solid #1c1a2e; border-top: 0;
+      .body { width: auto; padding: 0; border: 2px solid var(--ink); border-top: 0;
               border-radius: 0 0 10px 10px; }
       .scroll { display: flex; flex-direction: column; gap: 14px; padding: 14px; max-height: 75vh;
                 overflow: auto; }
@@ -80,9 +80,9 @@
     // Bottom-left corner, over the Street View "Google" mark.
     tab.style.cssText =
       'all: initial; position: fixed; left: 0; bottom: 6px; z-index: 2147483000;' +
-      ' padding: 6px 10px 6px 8px; border-radius: 0 8px 8px 0; background: #fecd19; color: #1c1a2e;' +
+      ` padding: 6px 10px 6px 8px; border-radius: 0 8px 8px 0; background: ${ggs.YELLOW}; color: ${ggs.INK};` +
       ' font: 800 11px/1 system-ui, sans-serif; letter-spacing: .04em;' +
-      ' cursor: pointer; box-shadow: 3px 3px 0 #1c1a2e; opacity: .85;';
+      ` cursor: pointer; box-shadow: 3px 3px 0 ${ggs.INK}; opacity: .85;`;
     tab.addEventListener('click', open);
     showTab();
     document.body.append(tab);

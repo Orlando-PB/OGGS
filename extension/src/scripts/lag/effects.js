@@ -110,7 +110,7 @@
         const text = pick(LABELS);
         const speed = pick(['12 KB/s', '3 KB/s', '0 KB/s']);
         el = ep.show(
-          `<div class="lag card"><p>${text}</p><u><i class="bar"></i></u><span>0%</span>` +
+          `<div class="lag card"><p>${text}</p>${ggs.bar()}<span>0%</span>` +
             `<small>${speed}</small></div>`,
           at,
         );
@@ -122,7 +122,7 @@
         });
       }
       if (!el) return;
-      const bar = el.querySelector('.bar');
+      const bar = el.querySelector('i');
       const pct = el.querySelector('span');
       let p = 0;
       ep.every(150, () => {

@@ -6,7 +6,6 @@
   const ggs = globalThis.__ggs;
   const KEY = 'ggs-scratch'; // localStorage: { id, used, strokes } of the last round scratched
   const BRUSH = 22; // px, radius of a scratch
-  const INK = '#1c1a2e';
   const BLOCKED = [
     'pointerdown',
     'pointermove',
@@ -25,12 +24,10 @@
     canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
     canvas.empty { cursor: not-allowed; }
     .meter { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%);
-             display: flex; align-items: center; gap: 8px; padding: 5px 10px; background: #f5f1e8;
-             border: 2px solid ${INK}; border-radius: 999px; box-shadow: 3px 3px 0 rgba(28,26,46,.3);
+             display: flex; align-items: center; gap: 8px; padding: 5px 10px; background: ${ggs.PAPER};
+             border: 2px solid ${ggs.INK}; border-radius: 999px; box-shadow: 3px 3px 0 rgba(28,26,46,.3);
              font: 700 11px/1 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: .06em;
-             text-transform: uppercase; color: ${INK}; pointer-events: none; }
-    .meter b { width: 90px; height: 8px; border: 1.5px solid ${INK}; border-radius: 6px; overflow: hidden; }
-    .meter i { display: block; height: 100%; background: #fecd19; transition: width .1s; }
+             text-transform: uppercase; color: ${ggs.INK}; pointer-events: none; }
   `;
 
   // Reload-proof id of the current round, or null without a location (then nothing is kept).
@@ -75,7 +72,7 @@
     // input on the foil stops here, so neither Street View nor GeoGuessr see it
     for (const t of BLOCKED) host.addEventListener(t, e => e.stopPropagation());
     const root = host.attachShadow({ mode: 'open' });
-    ggs.html(root, `<style>${CSS}</style><canvas></canvas><div class="meter">Scratch <b><i></i></b></div>`);
+    ggs.html(root, `<style>${CSS}</style><canvas></canvas><div class="meter">Scratch ${ggs.bar('90px')}</div>`);
     const canvas = root.querySelector('canvas');
     const bar = root.querySelector('.meter i');
     const g = canvas.getContext('2d');

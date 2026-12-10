@@ -161,8 +161,8 @@
   const LOOKS = {
     // Cream paper and an ink edge with a hard shadow, like the popup.
     paper: {
-      paper: '#f5f1e8',
-      edge: '#1c1a2e',
+      paper: ggs.PAPER,
+      edge: ggs.INK,
       width: 3,
       shadow: 'rgba(28,26,46,.3)',
     },
