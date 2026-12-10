@@ -300,19 +300,23 @@
     // Fills in the section counts.
     refresh();
 
+    // Status lines that belong to no script but set the state of the whole form.
+    const formStatus = {
+      // competitive game: every script is off, so the whole form is greyed out
+      _blocked: text => container.classList.toggle('blocked', !!text),
+      _mode: text => {
+        for (const h of hideable) h.el.hidden = h.hideIn.includes(text);
+      },
+      _mic: text => {
+        micState = text ?? '';
+        for (const n of micNotes) n.hidden = !['denied', 'prompt'].includes(micState);
+      },
+    };
+
     return {
       setStatus(id, text) {
-        if (id === '_blocked') {
-          // competitive game: every script is off, so the whole form is greyed out
-          container.classList.toggle('blocked', !!text);
-        } else if (id === '_mode') {
-          for (const h of hideable) h.el.hidden = h.hideIn.includes(text);
-        } else if (id === '_mic') {
-          micState = text ?? '';
-          for (const n of micNotes) n.hidden = !['denied', 'prompt'].includes(micState);
-        } else if (statusEls[id]) {
-          statusEls[id].textContent = text ?? '';
-        }
+        if (formStatus[id]) formStatus[id](text);
+        else if (statusEls[id]) statusEls[id].textContent = text ?? '';
       },
       update(next) {
         settings = next;

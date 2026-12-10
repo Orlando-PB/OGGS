@@ -108,7 +108,10 @@
   // One shape per continent (radius/continents.js), so the borders inside it don't show.
   function continents(geo, shape) {
     const by = {};
-    const add = (name, rings) => (by[name] ??= []).push(...rings);
+    const add = (name, rings) => {
+      by[name] ??= [];
+      by[name].push(...rings);
+    };
     for (const code of Object.keys(geo)) {
       const name = ggs.CONTINENTS[code];
       if (SPLIT[code]) splitRings(outers(geo, code), SPLIT[code], add);
