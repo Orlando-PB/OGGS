@@ -11298,8 +11298,7 @@ section.flat .status:empty { display: none; }
         const text = pick(LABELS);
         const speed = pick(['12 KB/s', '3 KB/s', '0 KB/s']);
         el = ep.show(
-          `<div class="lag card"><p>${text}</p>${ggs.bar()}<span>0%</span>` +
-            `<small>${speed}</small></div>`,
+          `<div class="lag card"><p>${text}</p>${ggs.bar()}<span>0%</span>` + `<small>${speed}</small></div>`,
           at,
         );
         label = el.querySelector('p');
@@ -11764,7 +11763,10 @@ section.flat .status:empty { display: none; }
     // input on the foil stops here, so neither Street View nor GeoGuessr see it
     for (const t of BLOCKED) host.addEventListener(t, e => e.stopPropagation());
     const root = host.attachShadow({ mode: 'open' });
-    ggs.html(root, `<style>${CSS}</style><canvas></canvas><div class="meter">Scratch ${ggs.bar('90px')}</div>`);
+    ggs.html(
+      root,
+      `<style>${CSS}</style><canvas></canvas><div class="meter">Scratch ${ggs.bar('90px')}</div>`,
+    );
     const canvas = root.querySelector('canvas');
     const bar = root.querySelector('.meter i');
     const g = canvas.getContext('2d');

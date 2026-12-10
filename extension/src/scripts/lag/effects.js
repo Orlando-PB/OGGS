@@ -110,8 +110,7 @@
         const text = pick(LABELS);
         const speed = pick(['12 KB/s', '3 KB/s', '0 KB/s']);
         el = ep.show(
-          `<div class="lag card"><p>${text}</p>${ggs.bar()}<span>0%</span>` +
-            `<small>${speed}</small></div>`,
+          `<div class="lag card"><p>${text}</p>${ggs.bar()}<span>0%</span>` + `<small>${speed}</small></div>`,
           at,
         );
         label = el.querySelector('p');
