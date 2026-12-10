@@ -39,19 +39,10 @@
     return loc && String(ggs.aid.seeded(`scratch|${ggs.game.context()?.token}|${loc.lat},${loc.lng}`)());
   }
 
-  // the foil: brushed silver with a sparkle, a dashed inner frame and a label
+  // the foil: flat brushed silver with a sparkle and a label
   function paintFoil(g, w, h) {
     g.globalCompositeOperation = 'source-over';
-    const grad = g.createLinearGradient(0, 0, w, h);
-    const stops = [
-      ['#b4b9c3', 0],
-      ['#eceef2', 0.3],
-      ['#a7acb7', 0.5],
-      ['#e2e5ea', 0.72],
-      ['#b0b5bf', 1],
-    ];
-    for (const [c, at] of stops) grad.addColorStop(at, c);
-    g.fillStyle = grad;
+    g.fillStyle = '#c9cdd4';
     g.fillRect(0, 0, w, h);
     g.strokeStyle = 'rgba(255,255,255,.16)';
     g.lineWidth = 1;
@@ -66,16 +57,11 @@
       g.fillStyle = rand() < 0.5 ? 'rgba(255,255,255,.5)' : 'rgba(28,26,46,.07)';
       g.fillRect(rand() * w, rand() * h, 1.5, 1.5);
     }
-    g.setLineDash([10, 8]);
-    g.strokeStyle = 'rgba(28,26,46,.18)';
-    g.lineWidth = 2;
-    g.strokeRect(14, 14, w - 28, h - 28);
-    g.setLineDash([]);
     g.fillStyle = 'rgba(28,26,46,.3)';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.font = `800 ${Math.round(Math.min(w, h) * 0.05)}px system-ui, -apple-system, "Segoe UI", sans-serif`;
-    g.fillText('✦  SCRATCH TO REVEAL  ✦', w / 2, h / 2);
+    g.fillText('SCRATCH TO REVEAL', w / 2, h / 2);
   }
 
   function start(cfg) {
