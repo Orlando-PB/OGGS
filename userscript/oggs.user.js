@@ -6292,8 +6292,10 @@ section.flat .status:empty { display: none; }
     return tile;
   }
 
+  // Only between attach() and its cleanup, so a map that's been given back is left alone.
   function lockView(ctx) {
     const { map } = ctx;
+    if (!ctx.attached) return;
     const div = map.getDiv();
     const size = `${div.offsetWidth}x${div.offsetHeight}`;
     if (map.getMapTypeId() !== TYPE) map.setMapTypeId(TYPE);
@@ -6311,21 +6313,26 @@ section.flat .status:empty { display: none; }
       const div = map.getDiv();
       // GeoGuessr's own values, put back on stop
       const saved = Object.fromEntries(Object.keys(LOCKED).map(k => [k, map.get(k)]));
-      // A map made without a mapTypeId reports none, and setMapTypeId(undefined) would leave it
-      // blank, so it gets the default back.
-      const own = map.getMapTypeId();
-      const savedType = own && own !== TYPE ? own : 'roadmap';
+      const savedType = map.getMapTypeId();
       const savedBackground = div.style.backgroundColor;
       const blank = () =>
-        new gm.ImageMapType({ getTileUrl: blankTile, tileSize: new gm.Size(256, 256), name: 'blind' });
+        // mapTypes.set() refuses a type without maxZoom
+        new gm.ImageMapType({
+          getTileUrl: blankTile,
+          tileSize: new gm.Size(256, 256),
+          maxZoom: 22,
+          name: 'blind',
+        });
       const layer = blank();
       map.mapTypes.set(TYPE, blank());
       map.overlayMapTypes.push(layer);
       div.style.backgroundColor = BLANK;
       const resized = new ResizeObserver(() => lockView(ctx));
       resized.observe(div);
+      ctx.attached = true;
       lockView(ctx);
       return () => {
+        ctx.attached = false;
         resized.disconnect();
         const i = map.overlayMapTypes.getArray().indexOf(layer);
         if (i >= 0) map.overlayMapTypes.removeAt(i);
