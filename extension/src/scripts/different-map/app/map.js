@@ -19,8 +19,6 @@ const LAND = 0xffb2d4f8;
 const BORDER = 0xff5a7ea6;
 const OFF_MAP = 0xffe6eff4;
 const OFF = 0xffff;
-// room above and below the land, in degrees of latitude
-const LAT_PAD = 6;
 // sea today that was continent then (shelves): drawn as land, today's coast still drawn on it
 const SHELF = 0xfffe;
 
@@ -44,25 +42,11 @@ let pin = null;
 // biome-ignore lint/style/useConst: set in app.js
 let borders = false;
 
-// The latitudes the land spans (the outermost 0.5% either way, stray islands, left off), padded:
-// the map is cut along those parallels top and bottom, as old-world maps usually are.
-function landLats(sample) {
-  const lats = [];
-  for (let lat = -89.5; lat < 90; lat += 1)
-    for (let lng = -179.5; lng < 180; lng += 2) {
-      const k = sample(lng, lat);
-      if (k && k !== OFF) lats.push(lat);
-    }
-  const cut = Math.floor(lats.length * 0.005);
-  return [Math.max(-90, lats[cut] - LAT_PAD), Math.min(90, lats[lats.length - 1 - cut] + LAT_PAD)];
-}
-
-// A map from app.js: its projection, sample(lng, lat) -> what's there (see sampleView) and the
-// longitude at its middle. Gives its aspect ratio.
-function setWorld(proj, sample, lng0) {
-  const lats = landLats(sample);
-  const box = [proj.box[0], -proj.forward(lng0, lats[1])[1], proj.box[2], -proj.forward(lng0, lats[0])[1]];
-  world = { proj, sample, box, lats };
+// A map from app.js: its projection and sample(lng, lat) -> what's there (see sampleView). The
+// whole oval is always shown. Gives its aspect ratio.
+function setWorld(proj, sample) {
+  const box = proj.box;
+  world = { proj, sample, box };
   const [x0, y0, x1, y1] = box;
   $('stage').style.aspectRatio = `${x1 - x0} / ${y1 - y0}`;
   at = { s: 0, x: 0, y: 0 };
@@ -73,10 +57,7 @@ function setWorld(proj, sample, lng0) {
 }
 
 // Map coords -> [lng, lat] degrees on the map's globe, or null off it.
-function toLngLat([X, Y]) {
-  const p = world.proj.inverse(X, -Y);
-  return p && p[1] >= world.lats[0] && p[1] <= world.lats[1] ? p : null;
-}
+const toLngLat = ([X, Y]) => world.proj.inverse(X, -Y);
 
 // What's under every pixel of the view: a country index (+1), SHELF, 0 for sea, OFF off the map.
 function sampleView(view, w, h) {
