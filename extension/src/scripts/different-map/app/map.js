@@ -33,8 +33,9 @@ let world = null;
 // map coords -> canvas px: x + X * s
 let at = { s: 1, x: 0, y: 0 };
 let fitS = 1;
-// the last full drawing and the view it was drawn at
+// the last full drawing and the view it was drawn at, and the whole map zoomed out
 let shot = null;
+let base = null;
 let settleTimer = 0;
 // the guess, in map coords
 // biome-ignore lint/style/useConst: set in app.js
@@ -66,6 +67,7 @@ function setWorld(proj, sample, lng0) {
   $('stage').style.aspectRatio = `${x1 - x0} / ${y1 - y0}`;
   at = { s: 0, x: 0, y: 0 };
   shot = null;
+  base = null;
   resize();
   return (x1 - x0) / (y1 - y0);
 }
@@ -77,13 +79,13 @@ function toLngLat([X, Y]) {
 }
 
 // What's under every pixel of the view: a country index (+1), SHELF, 0 for sea, OFF off the map.
-function sampleView(w, h) {
+function sampleView(view, w, h) {
   const ids = new Uint16Array(w * h).fill(OFF);
   const { sample } = world;
   for (let y = 0; y < h; y++) {
-    const Y = (y + 0.5 - at.y) / at.s;
+    const Y = (y + 0.5 - view.y) / view.s;
     for (let x = 0; x < w; x++) {
-      const p = toLngLat([(x + 0.5 - at.x) / at.s, Y]);
+      const p = toLngLat([(x + 0.5 - view.x) / view.s, Y]);
       if (p) ids[y * w + x] = sample(p[0], p[1]);
     }
   }
@@ -112,14 +114,22 @@ function edgeAt(ids, i, w, h) {
   return (r !== k && r !== OFF) || (d !== k && d !== OFF);
 }
 
-// The whole view, drawn afresh.
+// The map drawn at a view, canvas-sized: { canvas, at }.
+function picture(view) {
+  const { width: w, height: h } = canvas;
+  const c = new OffscreenCanvas(w, h);
+  c.getContext('2d').putImageData(paint(sampleView(view, w, h), w, h), 0, 0);
+  return { canvas: c, at: { ...view }, borders };
+}
+const sameView = (a, b) => a.s === b.s && a.x === b.x && a.y === b.y;
+
+// The whole view, drawn afresh. The whole map at the zoomed-out view is kept too (`base`), so
+// zooming out shows the map at once while the closer drawing is redone.
 function render() {
   if (!world || !canvas.width) return;
-  const { width: w, height: h } = canvas;
-  const img = paint(sampleView(w, h), w, h);
-  const c = shot?.canvas.width === w && shot.canvas.height === h ? shot.canvas : new OffscreenCanvas(w, h);
-  c.getContext('2d').putImageData(img, 0, 0);
-  shot = { canvas: c, at: { ...at } };
+  const fit = { s: fitS, x: -world.box[0] * fitS, y: -world.box[1] * fitS };
+  if (!base || !sameView(base.at, fit) || base.borders !== borders) base = picture(fit);
+  shot = sameView(at, fit) ? base : picture(at);
   draw();
 }
 
@@ -130,19 +140,22 @@ function draw() {
   ctx.fillStyle = '#f4efe6';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   if (!world) return;
-  if (shot) {
-    const k = at.s / shot.at.s;
-    ctx.imageSmoothingEnabled = k < 1;
-    ctx.setTransform(k, 0, 0, k, at.x - shot.at.x * k, at.y - shot.at.y * k);
-    ctx.drawImage(shot.canvas, 0, 0);
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-  }
-  if (!shot || shot.at.s !== at.s || shot.at.x !== at.x || shot.at.y !== at.y) {
+  for (const p of base === shot ? [shot] : [base, shot]) if (p) drawPicture(p);
+  if (!shot || !sameView(shot.at, at)) {
     clearTimeout(settleTimer);
     settleTimer = setTimeout(render, SETTLE_MS);
   }
   // GeoGuessr's own pin picture (marks.js)
   if (pin) marks.drawPin(ctx, toCanvas(pin));
+}
+
+// A picture moved and scaled from the view it was drawn at to the current one.
+function drawPicture(p) {
+  const k = at.s / p.at.s;
+  ctx.imageSmoothingEnabled = k < 1;
+  ctx.setTransform(k, 0, 0, k, at.x - p.at.x * k, at.y - p.at.y * k);
+  ctx.drawImage(p.canvas, 0, 0);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 
 const toCanvas = ([X, Y]) => [at.x + X * at.s, at.y + Y * at.s];
