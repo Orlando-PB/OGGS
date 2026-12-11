@@ -1,6 +1,19 @@
 // Draw the flag, part 3: the map the guess is clicked into, and the zoom out to the answer.
 const pick = $('pick');
 const kctx = pick.getContext('2d');
+// The map works in a 720x480 space whatever the canvas's real size. The canvas itself has a
+// pixel per screen pixel (fitPick), so outlines and pins are sharp on any screen.
+const W = 720;
+const H = 480;
+const toPixels = () => pick.width / W;
+function fitPick() {
+  const w = Math.round(pick.clientWidth * devicePixelRatio);
+  if (!w || w === pick.width) return;
+  pick.width = w;
+  pick.height = Math.round((w * H) / W);
+  if (view) drawPick();
+}
+new ResizeObserver(fitPick).observe(pick);
 // Both are set by app.js (the page's scripts share one scope), so they stay `let`.
 // biome-ignore lint/style/useConst: reassigned in app.js
 let view = null;
@@ -65,8 +78,8 @@ function makeView(code) {
   const proj = ([lng, lat]) => [wrapX(lng), mercY(lat)];
   // The zoom that puts box [x0, y0, x1, y1] in the middle `fill` of the canvas.
   const fit = ([x0, y0, x1, y1], fill) => {
-    const s = fill * Math.min(pick.width / (x1 - x0 || 1e-3), pick.height / (y1 - y0 || 1e-3));
-    return { s, x: pick.width / 2 - ((x0 + x1) / 2) * s, y: pick.height / 2 - ((y0 + y1) / 2) * s };
+    const s = fill * Math.min(W / (x1 - x0 || 1e-3), H / (y1 - y0 || 1e-3));
+    return { s, x: W / 2 - ((x0 + x1) / 2) * s, y: H / 2 - ((y0 + y1) / 2) * s };
   };
   const box = bounds(all.map(proj));
   const back = ([X, Y]) => ({
@@ -93,12 +106,12 @@ const fromScreen = ([x, y], at = view.at) => [(x - at.x) / at.s, (y - at.y) / at
 const MAX_ZOOM = 64;
 const CLICK_SLOP = 5;
 function setView(s, x, y) {
-  s = Math.min(view.start.s * MAX_ZOOM, Math.max(view.start.s / 4, pick.width / WORLD, s));
-  const [cx, cy] = fromScreen([pick.width / 2, pick.height / 2], { s, x, y });
+  s = Math.min(view.start.s * MAX_ZOOM, Math.max(view.start.s / 4, W / WORLD, s));
+  const [cx, cy] = fromScreen([W / 2, H / 2], { s, x, y });
   const [x0, , x1] = view.box;
   const clampX = Math.min(x1 + WORLD / 2, Math.max(x0 - WORLD / 2, cx));
   const clampY = Math.min(mercY(-85), Math.max(mercY(85), cy));
-  view.at = { s, x: pick.width / 2 - clampX * s, y: pick.height / 2 - clampY * s };
+  view.at = { s, x: W / 2 - clampX * s, y: H / 2 - clampY * s };
   drawPick();
 }
 // Zooms by k, keeping canvas point (cx, cy) still.
@@ -106,13 +119,13 @@ function zoomAt([cx, cy], k) {
   const { s, x, y } = view.at;
   setView(s * k, cx - (cx - x) * k, cy - (cy - y) * k);
 }
-const zoomBy = k => zoomAt([pick.width / 2, pick.height / 2], k);
+const zoomBy = k => zoomAt([W / 2, H / 2], k);
 // Only while the outline is up: the zoom out to the answer moves the view itself.
 const canMove = () => view && (stage === 'pick' || stage === 'failed');
 
 const canvasPoint = e => {
   const r = pick.getBoundingClientRect();
-  return [((e.clientX - r.left) / r.width) * pick.width, ((e.clientY - r.top) / r.height) * pick.height];
+  return [((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H];
 };
 pick.addEventListener(
   'wheel',
@@ -158,7 +171,7 @@ $('out').addEventListener('click', () => canMove() && zoomBy(0.5));
 function landPath(list) {
   const { s, x, y } = view.at;
   const [vx0, vy0] = fromScreen([0, 0]);
-  const [vx1, vy1] = fromScreen([pick.width, pick.height]);
+  const [vx1, vy1] = fromScreen([W, H]);
   const key = s < COARSE_BELOW ? 'coarse' : 'fine';
   const out = new Path2D();
   for (const d of [-WORLD, 0, WORLD]) {
@@ -189,18 +202,24 @@ function specks() {
 const BORDER_SLACK = 4;
 function inCountry([x, y]) {
   const mine = landPath(view.mine);
+  const k = toPixels();
   kctx.save();
+  kctx.setTransform(k, 0, 0, k, 0, 0);
   kctx.lineWidth = 2 * BORDER_SLACK;
+  // the path goes through the transform, the point doesn't
   const hit =
-    kctx.isPointInPath(mine, x, y, 'evenodd') ||
-    kctx.isPointInStroke(mine, x, y) ||
+    kctx.isPointInPath(mine, x * k, y * k, 'evenodd') ||
+    kctx.isPointInStroke(mine, x * k, y * k) ||
     specks().some(([cx, cy]) => Math.hypot(x - cx, y - cy) <= SPECK_R);
   kctx.restore();
   return hit;
 }
 
 function drawPick() {
+  const k = toPixels();
+  kctx.setTransform(1, 0, 0, 1, 0, 0);
   kctx.clearRect(0, 0, pick.width, pick.height);
+  kctx.setTransform(k, 0, 0, k, 0, 0);
   kctx.lineJoin = 'round';
   // the neighbours, as plain land
   const others = landPath(view.others);
@@ -221,9 +240,11 @@ function drawPick() {
     kctx.arc(cx, cy, SPECK_R, 0, 2 * Math.PI);
     kctx.stroke();
   }
-  // marks is ../../draw-guess/app/marks.js
-  if (pin) marks.drawPin(kctx, toScreen(pin));
-  if (answerAt) marks.drawAnswer(kctx, toScreen(pin), toScreen(answerAt));
+  // marks is ../../draw-guess/app/marks.js. It sizes by the canvas's own pixels, so no transform.
+  kctx.setTransform(1, 0, 0, 1, 0, 0);
+  const px = p => toScreen(p).map(v => v * k);
+  if (pin) marks.drawPin(kctx, px(pin));
+  if (answerAt) marks.drawAnswer(kctx, px(pin), px(answerAt));
 }
 
 // After the guess: the flag on the round's real spot, a dashed line to it from the pin, and a
@@ -242,7 +263,7 @@ function showAnswer() {
   const from = view.at;
   const to = answerZoom(a, from);
   // Scale moves geometrically and the centre with 1/scale, so the zoom looks steady.
-  const centre = at => fromScreen([pick.width / 2, pick.height / 2], at);
+  const centre = at => fromScreen([W / 2, H / 2], at);
   const c0 = centre(from);
   const c1 = centre(to);
   const start = performance.now();
@@ -254,7 +275,7 @@ function showAnswer() {
       const s = from.s * (to.s / from.s) ** t;
       const u = to.s === from.s ? t : (1 / s - 1 / from.s) / (1 / to.s - 1 / from.s);
       const c = [c0[0] + (c1[0] - c0[0]) * u, c0[1] + (c1[1] - c0[1]) * u];
-      view.at = { s, x: pick.width / 2 - c[0] * s, y: pick.height / 2 - c[1] * s };
+      view.at = { s, x: W / 2 - c[0] * s, y: H / 2 - c[1] * s };
       drawPick();
       if (t < 1) requestAnimationFrame(frame);
       else done(true);
@@ -267,8 +288,8 @@ function showAnswer() {
 // What's on screen rather than the whole country, as the player may have zoomed in on one part
 // of a country with far-off parts (France).
 function answerZoom(a, from) {
-  const [x0, y0] = fromScreen([pick.width / 8, pick.height / 8], from);
-  const [x1, y1] = fromScreen([(pick.width * 7) / 8, (pick.height * 7) / 8], from);
+  const [x0, y0] = fromScreen([W / 8, H / 8], from);
+  const [x1, y1] = fromScreen([(W * 7) / 8, (H * 7) / 8], from);
   const box = [
     Math.min(x0, pin[0], a[0]),
     Math.min(y0, pin[1], a[1]),
