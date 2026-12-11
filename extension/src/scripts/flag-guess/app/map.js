@@ -87,6 +87,73 @@ function makeView(code) {
 const toScreen = ([X, Y], at = view.at) => [at.x + X * at.s, at.y + Y * at.s];
 const fromScreen = ([x, y], at = view.at) => [(x - at.x) / at.s, (y - at.y) / at.s];
 
+// Zoom and pan while picking, so a country with far-off parts (France with Guiana and Réunion)
+// can be zoomed into. From a quarter of the starting zoom (never past the whole world) to 64
+// times it. The centre stays within half a world of the country, inside the copies drawn.
+const MAX_ZOOM = 64;
+const CLICK_SLOP = 5;
+function setView(s, x, y) {
+  s = Math.min(view.start.s * MAX_ZOOM, Math.max(view.start.s / 4, pick.width / WORLD, s));
+  const [cx, cy] = fromScreen([pick.width / 2, pick.height / 2], { s, x, y });
+  const [x0, , x1] = view.box;
+  const clampX = Math.min(x1 + WORLD / 2, Math.max(x0 - WORLD / 2, cx));
+  const clampY = Math.min(mercY(-85), Math.max(mercY(85), cy));
+  view.at = { s, x: pick.width / 2 - clampX * s, y: pick.height / 2 - clampY * s };
+  drawPick();
+}
+// Zooms by k, keeping canvas point (cx, cy) still.
+function zoomAt([cx, cy], k) {
+  const { s, x, y } = view.at;
+  setView(s * k, cx - (cx - x) * k, cy - (cy - y) * k);
+}
+const zoomBy = k => zoomAt([pick.width / 2, pick.height / 2], k);
+// Only while the outline is up: the zoom out to the answer moves the view itself.
+const canMove = () => view && (stage === 'pick' || stage === 'failed');
+
+const canvasPoint = e => {
+  const r = pick.getBoundingClientRect();
+  return [((e.clientX - r.left) / r.width) * pick.width, ((e.clientY - r.top) / r.height) * pick.height];
+};
+pick.addEventListener(
+  'wheel',
+  e => {
+    e.preventDefault();
+    if (canMove()) zoomAt(canvasPoint(e), Math.exp(-e.deltaY * 0.0015));
+  },
+  { passive: false },
+);
+
+// Drag to pan; a press that barely moves is a click, handed to pickAt (app.js).
+let press = null;
+pick.addEventListener('pointerdown', e => {
+  if (e.button !== 0 || !canMove()) return;
+  pick.setPointerCapture(e.pointerId);
+  press = { start: canvasPoint(e), at: view.at, moved: false };
+});
+pick.addEventListener('pointermove', e => {
+  if (!press || !canMove()) return;
+  const [cx, cy] = canvasPoint(e);
+  const [sx, sy] = press.start;
+  if (!press.moved && Math.hypot(cx - sx, cy - sy) < CLICK_SLOP) return;
+  press.moved = true;
+  pick.classList.add('panning');
+  setView(press.at.s, press.at.x + cx - sx, press.at.y + cy - sy);
+});
+pick.addEventListener('pointerup', e => {
+  const was = press;
+  endPress();
+  if (was && !was.moved) pickAt(canvasPoint(e));
+});
+// a press taken away (touch gesture, board hidden mid-drag) ends without a click
+pick.addEventListener('pointercancel', endPress);
+pick.addEventListener('lostpointercapture', endPress);
+function endPress() {
+  press = null;
+  pick.classList.remove('panning');
+}
+$('in').addEventListener('click', () => canMove() && zoomBy(2));
+$('out').addEventListener('click', () => canMove() && zoomBy(0.5));
+
 // The visible copies of some lands as one path in canvas pixels, so lines keep their width.
 function landPath(list) {
   const { s, x, y } = view.at;

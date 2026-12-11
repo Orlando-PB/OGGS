@@ -30,6 +30,7 @@ function setStage(s) {
   for (const id of ['drawBar', 'palette', 'drawGo']) $(id).hidden = !drawing;
   paper.hidden = !drawing;
   pick.hidden = !named;
+  $('zoom').hidden = s !== 'pick' && s !== 'failed';
   pole.hidden = !(s === 'raise' || s === 'pick');
   $('pickBar').hidden = s !== 'pick' && s !== 'failed';
   if (s === 'failed') $('guess').disabled = false;
@@ -90,10 +91,9 @@ async function findCountry() {
 }
 $('match').addEventListener('click', findCountry);
 
-pick.addEventListener('pointerdown', e => {
-  if (stage !== 'pick' || e.button !== 0) return;
-  const r = pick.getBoundingClientRect();
-  const p = [((e.clientX - r.left) / r.width) * pick.width, ((e.clientY - r.top) / r.height) * pick.height];
+// A click on the outline (map.js tells a click from a drag), in canvas pixels.
+function pickAt(p) {
+  if (stage !== 'pick') return;
   if (strict && !inCountry(p)) {
     $('tip').textContent = `Click inside ${chosen.name}`;
     return;
@@ -103,7 +103,7 @@ pick.addEventListener('pointerdown', e => {
   $('tip').textContent = '';
   $('guess').disabled = false;
   drawPick();
-});
+}
 
 function showError(text) {
   $('tip').textContent = text;

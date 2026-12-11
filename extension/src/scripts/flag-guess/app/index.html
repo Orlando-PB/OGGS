@@ -41,7 +41,15 @@
   #paper { cursor: crosshair; outline: 2px solid #000; outline-offset: -2px; }
   .tool { width: 38px; height: 34px; padding: 0; display: inline-grid; place-items: center; }
   #paper.fill { cursor: cell; }
-  #pick { background: #cfe7f5; cursor: pointer; }
+  #pick { background: #cfe7f5; cursor: crosshair; }
+  #pick.panning { cursor: grabbing; }
+  /* + and - in the corner, like GeoGuessr's own map */
+  .zoom { position: absolute; top: 8px; left: 8px; display: flex; flex-direction: column; gap: 5px; }
+  .zoom button { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0;
+                 border-radius: 50%; background: rgba(255, 255, 255, .6); color: #222; }
+  .zoom button:hover { background: rgba(255, 255, 255, .85); }
+  .zoom svg { width: 10px; height: 10px; stroke: currentColor; stroke-width: 2; }
+  .row .hint { color: var(--muted); font-size: 12px; }
   #pole { transition: opacity .6s ease; }
   #pole.out { opacity: 0; pointer-events: none; }
   .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
@@ -99,6 +107,10 @@
     <canvas id="paper" width="720" height="480"></canvas>
     <canvas id="pick" width="720" height="480" hidden></canvas>
     <canvas id="pole" width="720" height="480" hidden></canvas>
+    <div class="zoom" id="zoom" hidden>
+      <button type="button" id="in" title="Zoom in"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5h10M5 0v10"/></svg></button>
+      <button type="button" id="out" title="Zoom out"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5h10"/></svg></button>
+    </div>
   </div>
   <div class="row" id="drawBar">
     <button type="button" class="tool" id="fine" title="Fine line (Q)">
@@ -151,6 +163,7 @@
     <button type="button" class="go" id="match">Find country</button>
   </div>
   <div class="row" id="pickBar" hidden>
+    <span class="hint">Scroll to zoom, drag to move</span>
     <span class="gap"></span>
     <button type="button" class="go" id="guess" disabled>Guess</button>
   </div>
