@@ -12,12 +12,18 @@ const MAX_ZOOM = 12;
 const CLICK_SLOP = 5;
 // redraw this long after the view stops moving; until then the last picture is stretched
 const SETTLE_MS = 80;
-// GeoGuessr's map is Google's: these are its colours, as 0xAABBGGRR for the pixel buffer
-const SEA = 0xffffdaaa;
-const LAND = 0xffe9eff2;
-const BORDER = 0xff9b9b9b;
+// Textbook old-world colours (pale sea, peach land, so land never reads as the paper round the
+// map), as 0xAABBGGRR for the pixel buffer
+const SEA = 0xfff5dcb4;
+const LAND = 0xffb2d4f8;
+const BORDER = 0xff5a7ea6;
 const OFF_MAP = 0xffe6eff4;
 const OFF = 0xffff;
+// the graticule: a line every GRID degrees, in a blue that sits on sea and land
+const GRID = 30;
+const GRID_INK = 'rgba(40, 130, 200, .55)';
+// room above and below the land, in degrees of latitude
+const LAT_PAD = 6;
 // sea today that was continent then (shelves): drawn as land, today's coast still drawn on it
 const SHELF = 0xfffe;
 
@@ -40,11 +46,45 @@ let pin = null;
 // biome-ignore lint/style/useConst: set in app.js
 let borders = false;
 
-// A map from app.js: its projection and sample(lng, lat) -> what's there (see sampleView).
-// Gives its aspect ratio.
-function setWorld(proj, sample) {
-  const box = proj.box;
-  world = { proj, sample, box };
+// The latitudes the land spans (the outermost 0.5% either way, stray islands, left off), padded:
+// the map is cut to them top and bottom, as old-world maps usually are.
+function landLats(sample) {
+  const lats = [];
+  for (let lat = -89.5; lat < 90; lat += 1)
+    for (let lng = -179.5; lng < 180; lng += 2) {
+      const k = sample(lng, lat);
+      if (k && k !== OFF) lats.push(lat);
+    }
+  const cut = Math.floor(lats.length * 0.005);
+  return [Math.max(-90, lats[cut] - LAT_PAD), Math.min(90, lats[lats.length - 1 - cut] + LAT_PAD)];
+}
+
+// Lines of latitude and longitude every GRID degrees on the shown world's own globe, the
+// equator apart, as paths in map coords.
+function graticule(proj, lng0) {
+  const lines = new Path2D();
+  const equator = new Path2D();
+  const trace = (path, pts) => pts.forEach(([x, y], i) => void (i ? path.lineTo(x, -y) : path.moveTo(x, -y)));
+  const along = (f, from, to) => Array.from({ length: 181 }, (_, i) => f(from + ((to - from) * i) / 180));
+  for (let lat = -90 + GRID; lat < 90; lat += GRID)
+    trace(
+      lat ? lines : equator,
+      along(l => proj.forward(l, lat), lng0 - 179.999, lng0 + 179.999),
+    );
+  for (let l = -180; l <= 180; l += GRID)
+    trace(
+      lines,
+      along(lat => proj.forward(lng0 + Math.max(-179.999, Math.min(179.999, l)), lat), -90, 90),
+    );
+  return { lines, equator };
+}
+
+// A map from app.js: its projection, sample(lng, lat) -> what's there (see sampleView) and the
+// longitude at its middle. Gives its aspect ratio.
+function setWorld(proj, sample, lng0) {
+  const [south, north] = landLats(sample);
+  const box = [proj.box[0], -proj.forward(lng0, north)[1], proj.box[2], -proj.forward(lng0, south)[1]];
+  world = { proj, sample, box, lng0, grid: graticule(proj, lng0) };
   const [x0, y0, x1, y1] = box;
   $('stage').style.aspectRatio = `${x1 - x0} / ${y1 - y0}`;
   at = { s: 0, x: 0, y: 0 };
@@ -115,14 +155,31 @@ function draw() {
     ctx.imageSmoothingEnabled = k < 1;
     ctx.setTransform(k, 0, 0, k, at.x - shot.at.x * k, at.y - shot.at.y * k);
     ctx.drawImage(shot.canvas, 0, 0);
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
+  drawGrid();
   if (!shot || shot.at.s !== at.s || shot.at.x !== at.x || shot.at.y !== at.y) {
     clearTimeout(settleTimer);
     settleTimer = setTimeout(render, SETTLE_MS);
   }
   // GeoGuessr's own pin picture (marks.js)
   if (pin) marks.drawPin(ctx, toCanvas(pin));
+}
+
+// The graticule over the map, and the equator named at its west end.
+function drawGrid() {
+  const { s, x, y } = at;
+  ctx.setTransform(s, 0, 0, s, x, y);
+  ctx.strokeStyle = GRID_INK;
+  ctx.lineWidth = devicePixelRatio / s;
+  ctx.stroke(world.grid.lines);
+  ctx.lineWidth = (1.6 * devicePixelRatio) / s;
+  ctx.stroke(world.grid.equator);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const [ex, ey] = world.proj.forward(world.lng0 - 175, 0);
+  const [cx, cy] = toCanvas([ex, -ey]);
+  ctx.fillStyle = GRID_INK;
+  ctx.font = `${11 * devicePixelRatio}px ui-sans-serif, system-ui, sans-serif`;
+  ctx.fillText('Equator', Math.max(cx, 40 * devicePixelRatio), cy - 4 * devicePixelRatio);
 }
 
 const toCanvas = ([X, Y]) => [at.x + X * at.s, at.y + Y * at.s];

@@ -39,6 +39,7 @@ async function loadEra(i) {
   const old = await loadMap(eras[i] ?? eras[Math.floor(eras.length / 2)]);
   return {
     label: old.label,
+    lng0: old.lng0,
     proj: projections.equalEarth(old.lng0),
     // Only crust that existed then shows today's land; continental crust that's sea today (a
     // shelf) is drawn as land too.
@@ -130,7 +131,7 @@ async function setup({ era, borders: b }) {
     $('tip').textContent = `The map didn't load: ${err.message}`;
     return;
   }
-  toParent({ ggs: 'shape', aspect: setWorld(current.proj, current.sample) });
+  toParent({ ggs: 'shape', aspect: setWorld(current.proj, current.sample, current.lng0) });
   if (stage === 'load' || pin) reset();
   else if (stage === 'pick') $('tip').textContent = tip();
 }
