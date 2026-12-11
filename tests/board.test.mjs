@@ -227,7 +227,14 @@ async function flagPage() {
 test('flag board: the matched country shows on the real map, and Guess goes in with the pin there', async () => {
   const { page, maps, win, hidden } = await flagPage();
   assert.equal(hidden(), true);
-  up(page, win, { ggs: 'country', code: 'FRA', name: 'France', score: 90 });
+  up(page, win, {
+    ggs: 'country',
+    code: 'FRA',
+    name: 'France',
+    score: 90,
+    a2: 'fr',
+    painting: 'data:image/png;base64,AA==',
+  });
   await page.tick(400);
   assert.equal(hidden(), false);
   // a pin outside France doesn't go in

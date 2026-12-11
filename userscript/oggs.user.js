@@ -3009,8 +3009,9 @@ section.flat .status:empty { display: none; }
 //       shapes and ctx.add() overlays stay on for the results.
 //     stop(ctx): the script is about to stop. Its overlays are still on the map.
 // ctx: { cfg, map, loc (null until known), gm, rand(), pick(), add(spec), remove(overlay),
-//   note(text), status(text) }. rand() is a stream seeded by loc. pick() is seeded by the real
-//   round, so it's the same whether lying or not. note() puts a badge on the map ('' hides it).
+//   note(text, pic), status(text) }. rand() is a stream seeded by loc. pick() is seeded by the
+//   real round, so it's the same whether lying or not. note() puts a badge on the map ('' hides
+//   it), with an optional small picture (an image URL) before the text.
 // ggs.aid.hints[id] = { shapes(ctx), random(rand) -> cfg } lists the hint scripts for Lying
 // hints to pick from. ggs.aid also carries geo.js's geometry helpers (ggs.aid.distance etc).
 // The location is only used to draw an area it's inside, a distance, or to pick between the
@@ -3035,7 +3036,23 @@ section.flat .status:empty { display: none; }
     'align-items:flex-start;gap:6px;pointer-events:none;';
   const NOTE_CSS =
     `padding:4px 9px;border-radius:6px;background:${ggs.YELLOW};color:${ggs.INK};` +
-    `font:800 13px/1.2 system-ui,sans-serif;box-shadow:3px 3px 0 ${ggs.INK};`;
+    'font:800 13px/1.2 system-ui,sans-serif;display:flex;align-items:center;gap:6px;';
+  const PIC_CSS = `height:16px;outline:1px solid ${ggs.INK};`;
+  // The note's badge (made the first time), with its text and an optional picture before it.
+  function fillNote(el, text, pic) {
+    if (!el) {
+      el = document.createElement('div');
+      el.style.cssText = NOTE_CSS;
+    }
+    el.textContent = text;
+    if (pic) {
+      const img = Object.assign(document.createElement('img'), { src: pic, alt: '' });
+      img.style.cssText = PIC_CSS;
+      el.prepend(img);
+    }
+    el.hidden = !text;
+    return el;
+  }
   function notesIn(div) {
     let box = div.querySelector(':scope > [data-ggs-notes]');
     if (!box) {
@@ -3184,6 +3201,7 @@ section.flat .status:empty { display: none; }
       let listener = null;
       let zoomListener = null;
       let note = null;
+      let notePic = null;
       let detach = null;
       // the map the guess map left, until it's back
       let left = null;
@@ -3225,14 +3243,10 @@ section.flat .status:empty { display: none; }
           o.setMap(null);
           extras = extras.filter(x => x !== o);
         },
-        note(text) {
+        note(text, pic) {
           if (stopped) return;
-          if (!note) {
-            note = document.createElement('div');
-            note.style.cssText = NOTE_CSS;
-          }
-          note.textContent = text;
-          note.hidden = !text;
+          note = fillNote(note, text, pic);
+          notePic = pic;
           if (text && map && note.parentNode?.parentNode !== map.getDiv()) notesIn(map.getDiv()).append(note);
         },
         status: text => ggs.status(id, text),
@@ -3301,7 +3315,7 @@ section.flat .status:empty { display: none; }
         zoomListener = gm().event.addListener(map, 'zoom_changed', rings);
         for (const o of extras) o.setMap(map);
         shapesKey = '';
-        if (note?.textContent) ctx.note(note.textContent);
+        if (note?.textContent) ctx.note(note.textContent, notePic);
         detach?.();
         detach = hooks.attach?.(ctx) ?? null;
       }
@@ -5039,6 +5053,18 @@ section.flat .status:empty { display: none; }
     outline: { strokeColor: '#1c1a2e', strokeWeight: 2, strokeOpacity: 0.9, zIndex: 3, clickable: false },
   };
 
+  // A flag emoji from an ISO code: two regional letters ('fr'), or for England, Scotland and
+  // Wales ('gb-eng') the black flag with tag letters. '' for anything else.
+  function flagEmoji(a2) {
+    const cp = c => c.codePointAt(0);
+    if (/^[a-z]{2}$/.test(a2 ?? '')) return String.fromCodePoint(...[...a2].map(c => 0x1f1e6 + cp(c) - 97));
+    if (/^gb-[a-z]{3}$/.test(a2 ?? '')) {
+      const tags = [...a2.replace('-', '')].map(c => 0xe0000 + cp(c));
+      return String.fromCodePoint(0x1f3f4, ...tags, 0xe007f);
+    }
+    return '';
+  }
+
   function start(cfg) {
     // the matched country, for this round: { code, name, round }
     let country = null;
@@ -5065,12 +5091,22 @@ section.flat .status:empty { display: none; }
       const biggest = Math.max(...polys.map(([outer]) => area(outer)));
       const b = shapeOf(polys.filter(([outer]) => area(outer) >= VIEW_PIECE * biggest)).bounds;
       ctx.map.fitBounds({ south: b.south, north: b.north, west: wrap(b.west), east: wrap(b.east) }, 10);
-      ctx.note(matchNote());
+      showMatch(ctx);
     }
-    const matchNote = () => `${country.name}, ${country.score}% match`;
+    // The painting, the matched flag's emoji and the match, in the map's corner.
+    const showMatch = ctx =>
+      ctx.note(`${flagEmoji(country.a2)} ${country.name}, ${country.score}% match`.trim(), country.painting);
 
     function matched(d) {
-      country = { code: d.code, name: d.name, score: d.score, round: ggs.game.roundKey() };
+      country = {
+        code: d.code,
+        name: d.name,
+        score: d.score,
+        a2: d.a2,
+        // only a PNG data URL goes into the page as a picture
+        painting: /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(d.painting) ? d.painting : null,
+        round: ggs.game.roundKey(),
+      };
       board.showMap();
       const ctx = mapCtx;
       ggs.aid.loadGeo().then(
@@ -5107,7 +5143,7 @@ section.flat .status:empty { display: none; }
         click(latLng, ctx) {
           if (!country || !polys) return;
           if (!ctx.cfg.forceInside || !outside({ lat: latLng.lat(), lng: latLng.lng() })) {
-            ctx.note(matchNote());
+            showMatch(ctx);
             return;
           }
           // wait until GeoGuessr has placed the pin

@@ -88,6 +88,10 @@ export function element(tag = 'div') {
         el.children.push(k);
       }
     },
+    prepend(...kids) {
+      for (const k of kids) k.parentNode = el;
+      el.children.unshift(...kids);
+    },
     remove() {
       if (el.parentNode) el.parentNode.children = el.parentNode.children.filter(k => k !== el);
       el.parentNode = null;

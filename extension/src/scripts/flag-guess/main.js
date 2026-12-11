@@ -14,6 +14,18 @@
     outline: { strokeColor: '#1c1a2e', strokeWeight: 2, strokeOpacity: 0.9, zIndex: 3, clickable: false },
   };
 
+  // A flag emoji from an ISO code: two regional letters ('fr'), or for England, Scotland and
+  // Wales ('gb-eng') the black flag with tag letters. '' for anything else.
+  function flagEmoji(a2) {
+    const cp = c => c.codePointAt(0);
+    if (/^[a-z]{2}$/.test(a2 ?? '')) return String.fromCodePoint(...[...a2].map(c => 0x1f1e6 + cp(c) - 97));
+    if (/^gb-[a-z]{3}$/.test(a2 ?? '')) {
+      const tags = [...a2.replace('-', '')].map(c => 0xe0000 + cp(c));
+      return String.fromCodePoint(0x1f3f4, ...tags, 0xe007f);
+    }
+    return '';
+  }
+
   function start(cfg) {
     // the matched country, for this round: { code, name, round }
     let country = null;
@@ -40,12 +52,22 @@
       const biggest = Math.max(...polys.map(([outer]) => area(outer)));
       const b = shapeOf(polys.filter(([outer]) => area(outer) >= VIEW_PIECE * biggest)).bounds;
       ctx.map.fitBounds({ south: b.south, north: b.north, west: wrap(b.west), east: wrap(b.east) }, 10);
-      ctx.note(matchNote());
+      showMatch(ctx);
     }
-    const matchNote = () => `${country.name}, ${country.score}% match`;
+    // The painting, the matched flag's emoji and the match, in the map's corner.
+    const showMatch = ctx =>
+      ctx.note(`${flagEmoji(country.a2)} ${country.name}, ${country.score}% match`.trim(), country.painting);
 
     function matched(d) {
-      country = { code: d.code, name: d.name, score: d.score, round: ggs.game.roundKey() };
+      country = {
+        code: d.code,
+        name: d.name,
+        score: d.score,
+        a2: d.a2,
+        // only a PNG data URL goes into the page as a picture
+        painting: /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(d.painting) ? d.painting : null,
+        round: ggs.game.roundKey(),
+      };
       board.showMap();
       const ctx = mapCtx;
       ggs.aid.loadGeo().then(
@@ -82,7 +104,7 @@
         click(latLng, ctx) {
           if (!country || !polys) return;
           if (!ctx.cfg.forceInside || !outside({ lat: latLng.lat(), lng: latLng.lng() })) {
-            ctx.note(matchNote());
+            showMatch(ctx);
             return;
           }
           // wait until GeoGuessr has placed the pin
