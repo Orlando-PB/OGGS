@@ -193,7 +193,8 @@ test('boot: scripts that exclude each other never run together, and one failing 
 // a pin left down is guessed by the round timer and Guess goes in at once.
 async function flagPage() {
   const { page, maps, ggs } = boardPage();
-  page.load('src/scripts/in-country/rows.js', 'src/scripts/flag-guess/main.js');
+  // in manifest order: rows.js comes after flag-guess
+  page.load('src/scripts/flag-guess/main.js', 'src/scripts/in-country/rows.js');
   const square = [
     [
       [0, 40],

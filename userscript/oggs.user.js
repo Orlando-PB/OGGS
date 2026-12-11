@@ -5034,7 +5034,6 @@ section.flat .status:empty { display: none; }
     mask: { fillColor: '#dee2e6', fillOpacity: 0.94, strokeWeight: 0, zIndex: 2, clickable: false },
     outline: { strokeColor: '#1c1a2e', strokeWeight: 2, strokeOpacity: 0.9, zIndex: 3, clickable: false },
   };
-  const { shapeOf, area, wrap } = ggs.countryRows;
 
   function start(cfg) {
     // the matched country, for this round: { code, name, round }
@@ -5043,6 +5042,8 @@ section.flat .status:empty { display: none; }
     let mapCtx = null;
 
     function showCountry(ctx, geo) {
+      // in-country/rows.js loads after this file, so it's read here, not at load
+      const { shapeOf, area, wrap } = ggs.countryRows;
       polys = geo[country.code];
       if (!polys || !ctx.map) return;
       const all = shapeOf(polys).bounds;
