@@ -18,6 +18,7 @@
       "!**/data",
       "!extension/src/scripts/flag-guess/app/flags.json",
       "!extension/src/scripts/jack-guess/app/regions.json",
+      "!extension/src/scripts/different-map/app/maps",
       "!extension/src/scripts/radio/shapes.js",
       "!extension/src/scripts/ghana-tape/ghana.js"
     ]
@@ -59,7 +60,11 @@
   },
   "overrides": [
     {
-      "includes": ["extension/src/scripts/flag-guess/app/*.js", "extension/src/scripts/jack-guess/app/*.js"],
+      "includes": [
+        "extension/src/scripts/flag-guess/app/*.js",
+        "extension/src/scripts/jack-guess/app/*.js",
+        "extension/src/scripts/different-map/app/*.js"
+      ],
       "linter": {
         "rules": {
           "correctness": {

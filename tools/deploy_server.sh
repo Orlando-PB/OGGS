@@ -4,6 +4,7 @@
 #   extension/src/scripts/draw-guess/app/   the drawing board
 #   extension/src/scripts/flag-guess/app/   the flag board
 #   extension/src/scripts/jack-guess/app/   the Guess on Jack board
+#   extension/src/scripts/different-map/app/  the Different map board
 #   extension/src/scripts/in-country/rows.js  country rows, loaded by the Guess on Jack board
 #   extension/src/scripts/lying-signs/      worker.js and vendor/, the sign reader
 #   userscript/oggs.user.js                 the userscript's install/update URL
@@ -26,7 +27,7 @@ pub="$stage/public"
 s="$stage/repo/extension/src/scripts"
 mkdir -p "$pub/src/scripts/in-country" "$pub/src/scripts/lying-signs" "$pub/icons"
 cp -R "$stage/repo/server/public/." "$pub/"
-for a in draw-guess flag-guess jack-guess; do mkdir -p "$pub/src/scripts/$a" && cp -R "$s/$a/app" "$pub/src/scripts/$a/"; done
+for a in draw-guess flag-guess jack-guess different-map; do mkdir -p "$pub/src/scripts/$a" && cp -R "$s/$a/app" "$pub/src/scripts/$a/"; done
 cp "$s/in-country/rows.js" "$pub/src/scripts/in-country/"
 cp -R "$s/lying-signs/worker.js" "$s/lying-signs/vendor" "$pub/src/scripts/lying-signs/"
 cp "$stage/repo/userscript/oggs.user.js" "$stage/repo/extension/icons/icon-128.png" "$pub/"

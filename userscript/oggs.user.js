@@ -5266,6 +5266,100 @@ section.flat .status:empty { display: none; }
   ggs.scripts['jack-guess'] = { start };
 })();
 
+// ==================== src/scripts/different-map/meta.js ===========================
+(() => {
+  globalThis.__ggs.registry.push({
+    id: 'different-map',
+    name: 'Different map',
+    description: 'Guess on Pangea. Your pin goes where that bit of land is today.',
+    section: 'guessing',
+    defaultEnabled: false,
+    // one board over the guess map at a time; the others move, add or score pins on the real
+    // world map, which this one hides
+    excludes: [
+      'draw-guess',
+      'flag-guess',
+      'jack-guess',
+      'in-country',
+      'ocean',
+      'guesses',
+      'wobble',
+      'drift',
+      'distance',
+      'lat-band',
+      'lng-band',
+      'radius',
+      'liar',
+      'blind',
+    ],
+    // the guess map is hidden, so its leftover Google bits go too
+    turnsOn: [{ id: 'clean', key: 'google' }],
+    options: [
+      {
+        key: 'map',
+        label: 'Map',
+        type: 'select',
+        default: 'pangea',
+        // each is app/maps/<value>.json, made by dev/tools/pangea/build.mjs
+        choices: [{ value: 'pangea', label: 'Pangea (200 million years ago)' }],
+      },
+      {
+        key: 'projection',
+        label: 'Projection',
+        type: 'select',
+        default: 'mercator',
+        // each is an entry in app/projections.js
+        choices: [
+          { value: 'mercator', label: 'Mercator' },
+          { value: 'equal-earth', label: 'Equal Earth' },
+          { value: 'plate-carree', label: 'Plate carrée' },
+        ],
+      },
+      { key: 'borders', label: 'Show modern borders', type: 'checkbox', default: true },
+    ],
+  });
+})();
+
+// ==================== src/scripts/different-map/main.js ===========================
+// Different map: an old world (Pangea, from a plate model) over GeoGuessr's guess map, through
+// core/board.js. Each click on it puts GeoGuessr's pin where that bit of crust is today, worked
+// out in the board (app/), and the board's Guess presses GeoGuessr's. The result is GeoGuessr's own.
+(() => {
+  const ggs = globalThis.__ggs;
+  const MAX_W = 620;
+  // the board's header, buttons and padding round the map
+  const CHROME_H = 92;
+
+  function start(cfg) {
+    let guess = null;
+    // the map's width over height, from the board once it's drawn
+    let aspect = 1.6;
+    const setup = c => ({ ggs: 'setup', map: c.map, projection: c.projection, borders: c.borders });
+    const board = ggs.board({
+      id: 'different-map',
+      app: 'src/scripts/different-map/app/index.html',
+      size: (roomW, roomH, boardH) => {
+        const w = Math.min(MAX_W, roomW, (roomH - CHROME_H) * aspect);
+        return { w, h: Math.min(boardH || w / aspect + CHROME_H, roomH) };
+      },
+      guessDelay: 0,
+      onMessage(d) {
+        if (d.ggs === 'shape') aspect = d.aspect;
+        if (d.ggs === 'pick') {
+          guess = board.place(d.guess) ? d.guess : null;
+          board.post({ ggs: 'placed', ok: !!guess });
+        }
+        if (d.ggs === 'go' && guess) board.press(guess, 0);
+      },
+    });
+    board.post(setup(cfg));
+
+    return { update: c => board.post(setup(c)), stop: board.stop };
+  }
+
+  ggs.scripts['different-map'] = { start };
+})();
+
 // ==================== src/scripts/lat-band/meta.js ================================
 (() => {
   globalThis.__ggs.registry.push({

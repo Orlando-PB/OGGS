@@ -129,7 +129,7 @@ test('registry: defaults asked for', () => {
 
 // ---- the boards' iframe pages: classic scripts sharing one global scope ----
 
-const APPS = ['draw-guess', 'flag-guess', 'jack-guess'];
+const APPS = ['draw-guess', 'flag-guess', 'jack-guess', 'different-map'];
 const appScripts = id => {
   const html = read(`extension/src/scripts/${id}/app/index.html`);
   return [...html.matchAll(/<script[^>]*\bsrc="([^"]+)"/g)].map(m =>
