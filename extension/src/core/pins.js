@@ -10,7 +10,12 @@
   const KEY = 'ggs-pin';
   const CANVAS = '[data-qa="guess-map"] canvas:not(.gm-style *)';
   const HIDE_CSS = `${CANVAS} { opacity: 0 !important; }`;
-  const TRIES = 30; // frames to wait for GeoGuessr to draw its pin
+  const TRIES = 90; // frames to wait for GeoGuessr to draw its pin
+  // GeoGuessr's pin animates in, starting as a sliver, so a grab is kept only once it's at least
+  // this big (CSS px) and the same size two frames running. A smaller saved one is from before
+  // that check and is dropped.
+  const MIN_PX = 12;
+  const full = l => l && l.w >= MIN_PX && l.h >= MIN_PX;
   const PLAIN = {
     src: `data:image/svg+xml,${encodeURIComponent(
       '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="46" viewBox="-17 -47 34 48">' +
@@ -19,7 +24,7 @@
     w: 32,
     h: 46,
   };
-  let saved = ggs.store.get(KEY);
+  let saved = full(ggs.store.get(KEY)) ? ggs.store.get(KEY) : null;
   const look = () => saved ?? PLAIN;
 
   // This frame's pixels of GeoGuessr's pin canvas, trimmed to what's drawn. Null if it's empty.
@@ -47,19 +52,20 @@
   }
 
   // Read inside an animation frame: outside one the canvas has already been cleared.
+  const settled = (l, last) => full(l) && last && l.w === last.w && l.h === last.h;
   const grab = () =>
     new Promise(done => {
-      const tryFrame = n =>
+      const tryFrame = (n, last) =>
         requestAnimationFrame(() => {
           const l = snap();
-          if (l) {
+          if (settled(l, last)) {
             saved = l;
             ggs.store.set(KEY, l);
-          }
-          if (l || n >= TRIES) done(l);
-          else tryFrame(n + 1);
+            done(l);
+          } else if (n >= TRIES) done(null);
+          else tryFrame(n + 1, l);
         });
-      tryFrame(0);
+      tryFrame(0, null);
     });
 
   function make(ctx, latLng, { onClick, onCopied, copy = true } = {}) {
