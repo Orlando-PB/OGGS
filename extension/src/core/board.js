@@ -4,7 +4,9 @@
 // hover-to-expand size, a blank board each round, placing the pin and pressing Guess.
 //   ggs.board({ id, app, size(roomW, roomH, boardH) -> { w, h }, guessDelay, answer,
 //               onMessage(d), onTick(inRound) })
-//     -> { post(msg), place(guess) -> ok, press(guess, waitMs), status(text), created, stop() }
+//     -> { post(msg), place(guess) -> ok, press(guess, waitMs), showMap(), status(text), created,
+//          stop() }
+//   showMap() puts GeoGuessr's own map back and hides the board for the rest of the round.
 // Messages up from the app:
 //   'ready', 'height' { h }
 //   'guess' { guess: { lat, lng } } when its Guess is pressed. The pin goes down at once.
@@ -68,6 +70,7 @@
     let wasInRound = false;
     let awaySince = 0;
     let placed = false;
+    let mapShown = false;
     let answerRound;
     // The app's guess ('guess'), on the map but maybe not sent in yet. The app may be
     // showing the answer by then, so stop() sends it in before the real map comes back.
@@ -239,8 +242,19 @@
       });
     }
 
+    // Guessing goes on with GeoGuessr's own map: its pin, its Guess button and its timer.
+    function showMap() {
+      mapShown = true;
+      // so the next round always gets a blank board
+      placed = true;
+      hideMap.remove();
+      if (host) host.hidden = true;
+    }
+
     function clearBoard() {
       post({ ggs: 'reset' });
+      if (mapShown) (document.head ?? document.documentElement).append(hideMap);
+      mapShown = false;
       clearTimeout(pressTimer);
       placed = false;
       boardGuess = null;
@@ -257,8 +271,8 @@
 
     function follow(inRound) {
       noteRound(inRound);
-      host.hidden = !inRound;
-      if (!inRound) return;
+      host.hidden = !inRound || mapShown;
+      if (!inRound || mapShown) return;
       layout();
       if (answer) sendAnswer(ggs.game.roundKey());
     }
@@ -276,6 +290,7 @@
       post,
       place,
       press,
+      showMap,
       status,
       get created() {
         return !!host;

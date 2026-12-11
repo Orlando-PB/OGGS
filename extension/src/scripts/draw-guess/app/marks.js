@@ -1,4 +1,4 @@
-// Map markers shared by the boards (flag-guess and jack-guess load this file by relative path):
+// Map markers shared by the boards (jack-guess loads this file by relative path):
 // the guess pin, a GeoGuessr-style pin on the round's real spot and the dashed line between
 // them. Drawing only. Nothing here reads or sends anything.
 (() => {

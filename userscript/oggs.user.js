@@ -2425,7 +2425,9 @@ section.flat .status:empty { display: none; }
 // hover-to-expand size, a blank board each round, placing the pin and pressing Guess.
 //   ggs.board({ id, app, size(roomW, roomH, boardH) -> { w, h }, guessDelay, answer,
 //               onMessage(d), onTick(inRound) })
-//     -> { post(msg), place(guess) -> ok, press(guess, waitMs), status(text), created, stop() }
+//     -> { post(msg), place(guess) -> ok, press(guess, waitMs), showMap(), status(text), created,
+//          stop() }
+//   showMap() puts GeoGuessr's own map back and hides the board for the rest of the round.
 // Messages up from the app:
 //   'ready', 'height' { h }
 //   'guess' { guess: { lat, lng } } when its Guess is pressed. The pin goes down at once.
@@ -2489,6 +2491,7 @@ section.flat .status:empty { display: none; }
     let wasInRound = false;
     let awaySince = 0;
     let placed = false;
+    let mapShown = false;
     let answerRound;
     // The app's guess ('guess'), on the map but maybe not sent in yet. The app may be
     // showing the answer by then, so stop() sends it in before the real map comes back.
@@ -2660,8 +2663,19 @@ section.flat .status:empty { display: none; }
       });
     }
 
+    // Guessing goes on with GeoGuessr's own map: its pin, its Guess button and its timer.
+    function showMap() {
+      mapShown = true;
+      // so the next round always gets a blank board
+      placed = true;
+      hideMap.remove();
+      if (host) host.hidden = true;
+    }
+
     function clearBoard() {
       post({ ggs: 'reset' });
+      if (mapShown) (document.head ?? document.documentElement).append(hideMap);
+      mapShown = false;
       clearTimeout(pressTimer);
       placed = false;
       boardGuess = null;
@@ -2678,8 +2692,8 @@ section.flat .status:empty { display: none; }
 
     function follow(inRound) {
       noteRound(inRound);
-      host.hidden = !inRound;
-      if (!inRound) return;
+      host.hidden = !inRound || mapShown;
+      if (!inRound || mapShown) return;
       layout();
       if (answer) sendAnswer(ggs.game.roundKey());
     }
@@ -2697,6 +2711,7 @@ section.flat .status:empty { display: none; }
       post,
       place,
       press,
+      showMap,
       status,
       get created() {
         return !!host;
@@ -2728,6 +2743,9 @@ section.flat .status:empty { display: none; }
 //   destination(spot, km, bearing), distance(a, b) km, on a sphere.
 //   loadGeo() -> Promise of country outlines. countryAt(geo, spot, { near }) -> code | null.
 //   covers(specs, spot): whether any drawn shape holds the spot.
+//   inCountry(polys, spot): whether a country's outlines (geo[code]) hold the spot.
+//   countryMask(polys, centreLng) -> GeoJSON features: 'mask' greys the world but the country,
+//     'outline' traces it. centreLng is the country's middle, for the mask's far side.
 (() => {
   const ggs = globalThis.__ggs;
   const KM_PER_DEG = 111.32;
@@ -2924,6 +2942,30 @@ section.flat .status:empty { display: none; }
     });
   }
 
+  const inCountry = (polys, { lat, lng }) =>
+    [lng, lng - 360, lng + 360].some(x => polys.some(p => holds(p, [x, lat])));
+
+  const wrapLng = lng => ((lng + 540) % 360) - 180;
+  // GeoJSON rings end on their first point.
+  const closed = r => [...r, r[0]];
+  function countryMask(polys, centreLng) {
+    // The grey goes right round the world from the country's far side, in steps under 180
+    // degrees since Google Maps joins two points the short way. A hair at the far side is left.
+    const sea = [-179.9, -90, 0, 90, 179.9]
+      .map(d => [wrapLng(centreLng + d), 85])
+      .concat([179.9, 90, 0, -90, -179.9].map(d => [wrapLng(centreLng + d), -85]));
+    sea.push(sea[0]);
+    const feature = (kind, geometry) => ({ type: 'Feature', properties: { kind }, geometry });
+    return [
+      feature('mask', { type: 'Polygon', coordinates: [sea, ...polys.map(([outer]) => closed(outer))] }),
+      // the country's own holes (lakes, Lesotho) stay grey
+      ...polys.flatMap(([, ...holes]) =>
+        holes.map(h => feature('mask', { type: 'Polygon', coordinates: [closed(h)] })),
+      ),
+      feature('outline', { type: 'MultiLineString', coordinates: polys.flat().map(closed) }),
+    ];
+  }
+
   ggs.geo = {
     seeded,
     band,
@@ -2936,6 +2978,8 @@ section.flat .status:empty { display: none; }
     loadGeo,
     countryAt,
     covers,
+    inCountry,
+    countryMask,
   };
 })();
 
@@ -4950,12 +4994,12 @@ section.flat .status:empty { display: none; }
   globalThis.__ggs.registry.push({
     id: 'flag-guess',
     name: 'Draw the flag',
-    description: 'Paint the flag instead of using the map.',
+    description: 'Paint the flag, then guess inside the country it matches.',
     section: 'guessing',
     defaultEnabled: false,
-    // one board over the guess map at a time
-    excludes: ['draw-guess', 'jack-guess'],
-    // the guess map is hidden, so its leftover Google bits go too
+    // one board over the guess map at a time, and one script greying out the map
+    excludes: ['draw-guess', 'jack-guess', 'in-country'],
+    // the guess map is hidden while painting, so its leftover Google bits go too
     turnsOn: [{ id: 'clean', key: 'google' }],
     options: [
       {
@@ -4975,37 +5019,116 @@ section.flat .status:empty { display: none; }
 })();
 
 // ==================== src/scripts/flag-guess/main.js ==============================
-// Draw the flag: a paint board (app/) over GeoGuessr's guess map, through core/board.js.
-// Paint the flag and the board finds the country with the closest flag and shows its outline.
-// The spot clicked in it becomes the guess, the board zooms out to the right spot, and
-// GeoGuessr's own Guess button is pressed.
+// Draw the flag: a paint board (app/) over GeoGuessr's guess map, through core/board.js. Paint
+// the flag and the board finds the country with the closest flag. Then the board goes and
+// GeoGuessr's own map comes back with the rest of the world greyed out, so the guess is made
+// as normal: GeoGuessr's pin, its Guess button, and the round timer guessing a pin left down.
+// With "guess must go inside" on, a pin outside the country comes off again and Guess is held.
 (() => {
   const ggs = globalThis.__ggs;
   const MAX_W = 620;
-  const AUTO_GUESS_MS = 1500;
+  // Pieces under this share of the biggest are left out of the first view, so France opens on
+  // France, not on the ocean between Guiana and Réunion. They're still in play.
+  const VIEW_PIECE = 0.25;
+  const STYLES = {
+    mask: { fillColor: '#dee2e6', fillOpacity: 0.94, strokeWeight: 0, zIndex: 2, clickable: false },
+    outline: { strokeColor: '#1c1a2e', strokeWeight: 2, strokeOpacity: 0.9, zIndex: 3, clickable: false },
+  };
+  const { shapeOf, area, wrap } = ggs.countryRows;
 
   function start(cfg) {
+    // the matched country, for this round: { code, name, round }
+    let country = null;
+    let polys = null;
+    let mapCtx = null;
+
+    function showCountry(ctx, geo) {
+      polys = geo[country.code];
+      if (!polys || !ctx.map) return;
+      const all = shapeOf(polys).bounds;
+      const layer = new ctx.gm.Data();
+      layer.addGeoJson({
+        type: 'FeatureCollection',
+        features: ggs.aid.countryMask(polys, (all.west + all.east) / 2),
+      });
+      layer.setStyle(f => STYLES[f.getProperty('kind')]);
+      ctx.add(layer);
+      const biggest = Math.max(...polys.map(([outer]) => area(outer)));
+      const b = shapeOf(polys.filter(([outer]) => area(outer) >= VIEW_PIECE * biggest)).bounds;
+      ctx.map.fitBounds({ south: b.south, north: b.north, west: wrap(b.west), east: wrap(b.east) }, 10);
+      ctx.note(matchNote());
+    }
+    const matchNote = () => `${country.name}, ${country.score}% match`;
+
+    function matched(d) {
+      country = { code: d.code, name: d.name, score: d.score, round: ggs.game.roundKey() };
+      board.showMap();
+      const ctx = mapCtx;
+      ggs.aid.loadGeo().then(
+        geo => {
+          if (ctx && country?.round === ggs.game.roundKey()) showCountry(ctx, geo);
+        },
+        () => ctx?.status("Couldn't load the country outlines"),
+      );
+    }
+
+    const outside = latLng => polys && !ggs.aid.inCountry(polys, latLng);
+    const warn = ctx => ctx.note(`Guess inside ${country.name}!`);
+
+    const map = ggs
+      .aid('flag-guess', {
+        usesLocation: false,
+        attach(ctx) {
+          mapCtx = ctx;
+        },
+        round() {
+          country = polys = null;
+        },
+        click(latLng, ctx) {
+          if (!country || !polys) return;
+          if (!ctx.cfg.forceInside || !outside({ lat: latLng.lat(), lng: latLng.lng() })) {
+            ctx.note(matchNote());
+            return;
+          }
+          // wait until GeoGuessr has placed the pin
+          setTimeout(() => ggs.maps.clearGuess());
+          warn(ctx);
+        },
+        beforeGuess(ctx) {
+          if (!country || !ctx.cfg.forceInside) return null;
+          const pin = ggs.maps.lastGuess();
+          if (pin && !outside(pin)) return null;
+          warn(ctx);
+          return false;
+        },
+      })
+      .start(cfg);
+
     const board = ggs.board({
       id: 'flag-guess',
-      // for the flag on the right spot after the guess
+      // the round's spot, for the AI setting's round lift (match.js)
       answer: true,
       app: 'src/scripts/flag-guess/app/index.html',
       size: (roomW, roomH, boardH) => {
         const w = Math.min(MAX_W, roomW);
         return { w, h: Math.min(boardH || w * 0.9, roomH) };
       },
-      guessDelay: AUTO_GUESS_MS,
+      onMessage(d) {
+        if (d.ggs === 'country' && typeof d.code === 'string') matched(d);
+      },
     });
-    board.post({ ggs: 'strict', on: !!cfg.forceInside });
     board.post({ ggs: 'ai', on: cfg.ai !== false });
 
     return {
       update(next) {
-        if (!!next.forceInside !== !!cfg.forceInside) board.post({ ggs: 'strict', on: !!next.forceInside });
         if ((next.ai !== false) !== (cfg.ai !== false)) board.post({ ggs: 'ai', on: next.ai !== false });
         cfg = next;
+        map.update(next);
       },
-      stop: board.stop,
+      stop() {
+        map.stop();
+        board.stop();
+      },
     };
   }
 
@@ -6003,35 +6126,8 @@ section.flat .status:empty { display: none; }
   // GeoJSON for the map: grey over everything but the country, its outline, and the squashed
   // world (its countries, its continents or both).
   function features(geo, shape, { world, continents: showContinents }) {
-    const own = shape.polys;
-    // The grey goes right round the world from the country's far side, in steps under 180
-    // degrees since Google Maps joins two points the short way. A hair at the far side is left.
     const b = shape.bounds;
-    const c = (b.west + b.east) / 2;
-    const sea = [-179.9, -90, 0, 90, 179.9]
-      .map(d => [wrap(c + d), 85])
-      .concat([179.9, 90, 0, -90, -179.9].map(d => [wrap(c + d), -85]));
-    sea.push(sea[0]);
-    const out = [
-      {
-        type: 'Feature',
-        properties: { kind: 'mask' },
-        geometry: { type: 'Polygon', coordinates: [sea, ...own.map(([outer]) => ring(outer))] },
-      },
-      // the country's own holes (lakes, Lesotho) stay grey
-      ...own.flatMap(([, ...holes]) =>
-        holes.map(h => ({
-          type: 'Feature',
-          properties: { kind: 'mask' },
-          geometry: { type: 'Polygon', coordinates: [ring(h)] },
-        })),
-      ),
-      {
-        type: 'Feature',
-        properties: { kind: 'outline' },
-        geometry: { type: 'MultiLineString', coordinates: own.flat().map(ring) },
-      },
-    ];
+    const out = ggs.aid.countryMask(shape.polys, (b.west + b.east) / 2);
     if (showContinents) out.push(...continents(geo, shape));
     if (world) {
       const land = squashedLand(

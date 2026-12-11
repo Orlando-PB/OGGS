@@ -8,6 +8,9 @@
 //   destination(spot, km, bearing), distance(a, b) km, on a sphere.
 //   loadGeo() -> Promise of country outlines. countryAt(geo, spot, { near }) -> code | null.
 //   covers(specs, spot): whether any drawn shape holds the spot.
+//   inCountry(polys, spot): whether a country's outlines (geo[code]) hold the spot.
+//   countryMask(polys, centreLng) -> GeoJSON features: 'mask' greys the world but the country,
+//     'outline' traces it. centreLng is the country's middle, for the mask's far side.
 (() => {
   const ggs = globalThis.__ggs;
   const KM_PER_DEG = 111.32;
@@ -204,6 +207,30 @@
     });
   }
 
+  const inCountry = (polys, { lat, lng }) =>
+    [lng, lng - 360, lng + 360].some(x => polys.some(p => holds(p, [x, lat])));
+
+  const wrapLng = lng => ((lng + 540) % 360) - 180;
+  // GeoJSON rings end on their first point.
+  const closed = r => [...r, r[0]];
+  function countryMask(polys, centreLng) {
+    // The grey goes right round the world from the country's far side, in steps under 180
+    // degrees since Google Maps joins two points the short way. A hair at the far side is left.
+    const sea = [-179.9, -90, 0, 90, 179.9]
+      .map(d => [wrapLng(centreLng + d), 85])
+      .concat([179.9, 90, 0, -90, -179.9].map(d => [wrapLng(centreLng + d), -85]));
+    sea.push(sea[0]);
+    const feature = (kind, geometry) => ({ type: 'Feature', properties: { kind }, geometry });
+    return [
+      feature('mask', { type: 'Polygon', coordinates: [sea, ...polys.map(([outer]) => closed(outer))] }),
+      // the country's own holes (lakes, Lesotho) stay grey
+      ...polys.flatMap(([, ...holes]) =>
+        holes.map(h => feature('mask', { type: 'Polygon', coordinates: [closed(h)] })),
+      ),
+      feature('outline', { type: 'MultiLineString', coordinates: polys.flat().map(closed) }),
+    ];
+  }
+
   ggs.geo = {
     seeded,
     band,
@@ -216,5 +243,7 @@
     loadGeo,
     countryAt,
     covers,
+    inCountry,
+    countryMask,
   };
 })();

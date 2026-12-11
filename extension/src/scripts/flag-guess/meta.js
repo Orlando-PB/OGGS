@@ -2,12 +2,12 @@
   globalThis.__ggs.registry.push({
     id: 'flag-guess',
     name: 'Draw the flag',
-    description: 'Paint the flag instead of using the map.',
+    description: 'Paint the flag, then guess inside the country it matches.',
     section: 'guessing',
     defaultEnabled: false,
-    // one board over the guess map at a time
-    excludes: ['draw-guess', 'jack-guess'],
-    // the guess map is hidden, so its leftover Google bits go too
+    // one board over the guess map at a time, and one script greying out the map
+    excludes: ['draw-guess', 'jack-guess', 'in-country'],
+    // the guess map is hidden while painting, so its leftover Google bits go too
     turnsOn: [{ id: 'clean', key: 'google' }],
     options: [
       {

@@ -1,4 +1,4 @@
-// Draw the flag, part 1 of 4 (see index.html for the order): the paper, brushes, fill, undo and
+// Draw the flag, part 1 of 3 (see index.html for the order): the paper, brushes, fill, undo and
 // palette. The board's files share plain top-level names, like draw-guess's app.js.
 const $ = id => document.getElementById(id);
 const paper = $('paper');

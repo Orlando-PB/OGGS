@@ -127,35 +127,8 @@
   // GeoJSON for the map: grey over everything but the country, its outline, and the squashed
   // world (its countries, its continents or both).
   function features(geo, shape, { world, continents: showContinents }) {
-    const own = shape.polys;
-    // The grey goes right round the world from the country's far side, in steps under 180
-    // degrees since Google Maps joins two points the short way. A hair at the far side is left.
     const b = shape.bounds;
-    const c = (b.west + b.east) / 2;
-    const sea = [-179.9, -90, 0, 90, 179.9]
-      .map(d => [wrap(c + d), 85])
-      .concat([179.9, 90, 0, -90, -179.9].map(d => [wrap(c + d), -85]));
-    sea.push(sea[0]);
-    const out = [
-      {
-        type: 'Feature',
-        properties: { kind: 'mask' },
-        geometry: { type: 'Polygon', coordinates: [sea, ...own.map(([outer]) => ring(outer))] },
-      },
-      // the country's own holes (lakes, Lesotho) stay grey
-      ...own.flatMap(([, ...holes]) =>
-        holes.map(h => ({
-          type: 'Feature',
-          properties: { kind: 'mask' },
-          geometry: { type: 'Polygon', coordinates: [ring(h)] },
-        })),
-      ),
-      {
-        type: 'Feature',
-        properties: { kind: 'outline' },
-        geometry: { type: 'MultiLineString', coordinates: own.flat().map(ring) },
-      },
-    ];
+    const out = ggs.aid.countryMask(shape.polys, (b.west + b.east) / 2);
     if (showContinents) out.push(...continents(geo, shape));
     if (world) {
       const land = squashedLand(

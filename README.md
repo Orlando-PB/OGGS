@@ -46,7 +46,7 @@ Adds a modifier lasting 30 seconds at set intervals.
 | Script | What it does |
 |---|---|
 | **Draw the country** | The guess map becomes a drawing board. Draw the country you think you're in and pin your spot. It snaps to the closest real country. |
-| **Draw the flag** | The guess map becomes a drawing board. Draw the flag, then click your spot in the outline of the country whose flag it matched. With AI on, a quick AI guess helps read the painting. |
+| **Draw the flag** | The guess map becomes a drawing board. Paint the flag, then guess on the normal map with every other country greyed out. With AI on, a quick AI guess helps read the painting. |
 | **Guess on Jack** | The guess map becomes a photo of JackSucksAtGeography. Every part of his face is a country (each tooth, his eyes, his ears...) and the background is the sea. Work out which is which and click. |
 | **Show latitude / Show longitude** | Shows the lat/long of the round's location. |
 | **Show area** | Shows an area around the round's location. |

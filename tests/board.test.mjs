@@ -34,9 +34,9 @@ function boardPage() {
   return { page, maps, board, ggs };
 }
 // The board's iframe, once the board is up.
-async function frame(page) {
+async function frame(page, which = 0) {
   await page.tick(600);
-  const host = page.window.document.body.children.find(el => el.shadowRoot);
+  const host = page.window.document.body.children.filter(el => el.shadowRoot).at(which);
   return host.shadowRoot.querySelector('iframe').contentWindow;
 }
 const up = (page, win, data) => page.dispatch('message', { origin: 'https://ext', source: win, data });
@@ -187,4 +187,54 @@ test('boot: scripts that exclude each other never run together, and one failing 
   page.settings({ a: { enabled: true }, b: { enabled: true }, c: { enabled: true }, d: { enabled: true } });
   await page.tick(100);
   assert.deepEqual([...running].sort(), ['a', 'd']);
+});
+
+// Draw the flag: once matched, GeoGuessr's own map comes back with the country picked out, so
+// a pin left down is guessed by the round timer and Guess goes in at once.
+async function flagPage() {
+  const { page, maps, ggs } = boardPage();
+  page.load('src/scripts/in-country/rows.js', 'src/scripts/flag-guess/main.js');
+  const square = [
+    [
+      [0, 40],
+      [10, 40],
+      [10, 50],
+      [0, 50],
+      [0, 40],
+    ],
+  ];
+  ggs.aid.loadGeo = async () => ({ FRA: [square] });
+  maps.clearGuess = () => {
+    maps.state.pin = null;
+  };
+  page.window.google.maps.Data = class {
+    addGeoJson() {}
+    setStyle() {}
+    setMap() {}
+  };
+  const mapObj = maps.findGuessMap();
+  mapObj.fitBounds = () => {};
+  const flag = ggs.scripts['flag-guess'].start({ forceInside: true });
+  const win = await frame(page, -1);
+  up(page, win, { ggs: 'ready' });
+  // boardPage's own board hides the map too, so the flag board's is the second
+  const hidden = () =>
+    page.window.document.head.children.filter(s => s.textContent?.includes('guess-map_canvas')).length > 1;
+  return { page, maps, win, hidden, flag };
+}
+
+test('flag board: the matched country shows on the real map, and Guess goes in with the pin there', async () => {
+  const { page, maps, win, hidden } = await flagPage();
+  assert.equal(hidden(), true);
+  up(page, win, { ggs: 'country', code: 'FRA', name: 'France', score: 90 });
+  await page.tick(400);
+  assert.equal(hidden(), false);
+  // a pin outside France doesn't go in
+  maps.state.pin = { lat: 30, lng: 20 };
+  maps.submitGuess();
+  assert.equal(page.ggs.game.guessed(), false);
+  // one inside does, with no animation to wait for
+  maps.state.pin = { lat: 45, lng: 5 };
+  maps.submitGuess();
+  assert.equal(page.ggs.game.guessed(), true);
 });
