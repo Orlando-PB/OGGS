@@ -1,17 +1,22 @@
 // Map markers shared by the boards (flag-guess and jack-guess load this file by relative path):
-// the guess pin, the flag on the round's real spot and the dashed line between them. Drawing
-// only. Nothing here reads or sends anything.
+// the guess pin, a GeoGuessr-style pin on the round's real spot and the dashed line between
+// them. Drawing only. Nothing here reads or sends anything.
 (() => {
-  const FLAG = 'M-3.5,7 V-7.5 M-3.5,-7.5 L7,-4 L-3.5,-0.5 Z';
+  // The answer marker looks like GeoGuessr's own correct-location pin: a red teardrop with a
+  // white middle and a red dot, 32x37 with its tip on the spot (0,0).
+  const OUTER = 'M0,0 C-6,-8 -16,-12 -16,-21 A16,16 0 1 1 16,-21 C16,-12 6,-8 0,0Z';
+  const INNER = 'M0,-6.5 C-4,-11 -10,-14.5 -10,-21 A10,10 0 1 1 10,-21 C10,-14.5 4,-11 0,-6.5Z';
+  const DOT = { y: -23.5, r: 4 };
   const INK = '#1f2a44';
-  const GREEN = '#2b8a3e';
-  const flagPath = new Path2D(FLAG);
+  const RED = '#dc2626';
+  const RIM = '#a51c1c';
+  const paths = { outer: new Path2D(OUTER), inner: new Path2D(INNER) };
 
-  // SVG for the answer: the line and a flag in a green disc, placed with setAnswer().
+  // SVG for the answer: the line and the pin, placed with setAnswer().
   const answerSvg = `
     <line stroke="${INK}" stroke-width="2.5" stroke-dasharray="7 6" stroke-linecap="round" opacity=".75"/>
-    <g class="flag"><circle r="13" fill="${GREEN}" stroke="#fff" stroke-width="3"/>
-      <path d="${FLAG}" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></g>`;
+    <g class="flag"><path d="${OUTER}" fill="${RED}" stroke="${RIM}" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="${INNER}" fill="#fff"/><circle cy="${DOT.y}" r="${DOT.r}" fill="${RED}"/></g>`;
   function setAnswer(layer, [gx, gy], [ax, ay]) {
     layer.querySelector('.flag').setAttribute('transform', `translate(${ax},${ay})`);
     const line = layer.querySelector('line');
@@ -62,21 +67,22 @@
 
     ctx.globalAlpha = 1;
     ctx.setLineDash([]);
+    // at its size on the page, like drawPin
+    const scale = ctx.canvas.width / (ctx.canvas.clientWidth || ctx.canvas.width);
     ctx.translate(ax, ay);
-
-    ctx.fillStyle = GREEN;
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(0, 0, 13, 0, 2 * Math.PI);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = '#fff';
-    ctx.lineWidth = 2;
+    ctx.scale(scale, scale);
+    ctx.fillStyle = RED;
+    ctx.strokeStyle = RIM;
+    ctx.lineWidth = 1.5;
     ctx.lineJoin = 'round';
-    ctx.fill(flagPath);
-    ctx.stroke(flagPath);
+    ctx.fill(paths.outer);
+    ctx.stroke(paths.outer);
+    ctx.fillStyle = '#fff';
+    ctx.fill(paths.inner);
+    ctx.fillStyle = RED;
+    ctx.beginPath();
+    ctx.arc(0, DOT.y, DOT.r, 0, 2 * Math.PI);
+    ctx.fill();
     ctx.restore();
   }
 

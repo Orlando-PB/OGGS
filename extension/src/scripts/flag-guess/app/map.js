@@ -173,12 +173,15 @@ function landPath(list) {
 
 // In a country made of specks (Maldives, Tuvalu), each speck gets a ring round it. This returns
 // their centres in canvas pixels. Specks are judged at the starting zoom, so zooming out after
-// the guess doesn't ring a big country's small islands.
+// the guess doesn't ring a big country's small islands, and must still be small now, so an
+// island zoomed in on loses its ring.
 const SPECK_R = 12;
 function specks() {
-  const span = l => Math.max(l.box[2] - l.box[0], l.box[3] - l.box[1]) * view.start.s;
-  if (Math.max(...view.mine.map(span)) >= 60) return [];
-  return view.mine.filter(l => span(l) < 8).map(l => toScreen([view.wrapX(l.first[0]), l.first[1]]));
+  const span = (l, s) => Math.max(l.box[2] - l.box[0], l.box[3] - l.box[1]) * s;
+  if (Math.max(...view.mine.map(l => span(l, view.start.s))) >= 60) return [];
+  return view.mine
+    .filter(l => span(l, view.start.s) < 8 && span(l, view.at.s) < 8)
+    .map(l => toScreen([view.wrapX(l.first[0]), l.first[1]]));
 }
 
 // With "guess must go inside the matched country" on, a click counts only on that country:
@@ -260,9 +263,12 @@ function showAnswer() {
   });
 }
 
-// The view that takes in the matched country, the pin and the answer at a, never zooming in.
+// The view that takes in what's on screen now, the pin and the answer at a, never zooming in.
+// What's on screen rather than the whole country, as the player may have zoomed in on one part
+// of a country with far-off parts (France).
 function answerZoom(a, from) {
-  const [x0, y0, x1, y1] = view.box;
+  const [x0, y0] = fromScreen([pick.width / 8, pick.height / 8], from);
+  const [x1, y1] = fromScreen([(pick.width * 7) / 8, (pick.height * 7) / 8], from);
   const box = [
     Math.min(x0, pin[0], a[0]),
     Math.min(y0, pin[1], a[1]),
