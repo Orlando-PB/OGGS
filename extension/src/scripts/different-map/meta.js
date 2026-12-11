@@ -2,8 +2,7 @@
   globalThis.__ggs.registry.push({
     id: 'different-map',
     name: 'Different map',
-    description:
-      'Guess on the world as it was, from Rodinia to 50 million years from now. Your pin goes where that land is today.',
+    description: 'Guess on the world as it once was.',
     section: 'guessing',
     defaultEnabled: false,
     // one board over the guess map at a time; the others move, add or score pins on the real
@@ -36,20 +35,20 @@
         max: 10,
         default: 5,
         steps: [
-          'Rodinia, 1000 million years ago',
-          '750 million years ago',
-          'Gondwana, 540 million years ago',
-          '400 million years ago',
-          '300 million years ago',
-          'Pangea, 200 million years ago',
-          '150 million years ago',
-          '100 million years ago',
-          'Dinosaurs die out, 66 million years ago',
+          'Rodinia',
+          '750M years ago',
+          'Gondwana',
+          '400M years ago',
+          '300M years ago',
+          'Pangea',
+          '150M years ago',
+          '100M years ago',
+          'Dinosaurs',
           'Today',
-          '50 million years from now',
+          'In 50M years',
         ],
       },
-      { key: 'borders', label: 'Show country outlines', type: 'checkbox', default: false },
+      { key: 'borders', label: 'Country outlines', type: 'checkbox', default: false },
     ],
   });
 })();

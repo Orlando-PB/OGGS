@@ -113,7 +113,7 @@ function crossings(poly) {
 // [lng, lat] -> raster position, measured from cell middles
 const cellXY = ([lng, lat]) => [((lng + 180) / 360) * CW - 0.5, ((90 - lat) / 180) * CH - 0.5];
 
-const tip = () => `${current.label}. Click where you think you are`;
+const tip = () => current.label;
 
 // An era from the page's settings. A pin from another era means nothing here, so it goes.
 async function setup({ era, borders: b }) {
