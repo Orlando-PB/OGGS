@@ -7,7 +7,7 @@
 // after 'guess', 'failed' when GeoGuessr's Guess couldn't be pressed, 'strict' (guess must
 // go inside the matched country) and 'ai' (the AI setting).
 // Suggested by @Dilbot447 on YouTube.
-// Part 5 of 5: the stages and the wiring. paint.js, match.js, map.js and raise.js come first.
+// Part 4 of 4: the stages and the wiring. paint.js, match.js and map.js come first.
 let stage = 'draw';
 let chosen = null;
 // the page sends the setting on start
@@ -16,11 +16,12 @@ let ai = true;
 // the round's real spot
 let answerLL = null;
 
-// draw -> raise (the flag goes up a pole) -> pick (click in the outline) -> done, or failed
+// draw -> match (the painting stays up while the country is found) -> pick (click in the
+// outline) -> done, or failed
 // when GeoGuessr's Guess couldn't be pressed (Guess tries again, the pin stays put)
 const TIPS = {
   draw: 'Paint the flag',
-  raise: 'Raising your flag…',
+  match: 'Finding the country…',
   done: 'Guess placed',
   failed: "Couldn't press GeoGuessr's Guess. Try again",
 };
@@ -29,10 +30,9 @@ function setStage(s) {
   const drawing = s === 'draw';
   const named = s === 'pick' || s === 'done' || s === 'failed';
   for (const id of ['drawBar', 'palette', 'drawGo']) $(id).hidden = !drawing;
-  paper.hidden = !drawing;
+  paper.hidden = !drawing && s !== 'match';
   pick.hidden = !named;
   $('zoom').hidden = s !== 'pick' && s !== 'failed';
-  pole.hidden = !(s === 'raise' || s === 'pick');
   $('pickBar').hidden = s !== 'pick' && s !== 'failed';
   if (s === 'failed') $('guess').disabled = false;
   for (const id of ['mini', 'name', 'yours']) $(id).hidden = !named;
@@ -71,7 +71,7 @@ function choose(r) {
 async function findCountry() {
   if ($('match').disabled) return;
   $('match').disabled = true;
-  // a new round may reset the board meanwhile, here and during raise()
+  // a new round may reset the board meanwhile, here and while the AI answers
   const run = runId;
   try {
     await Promise.all([loadFlags(), loadGeo(), spriteReady]);
@@ -80,17 +80,11 @@ async function findCountry() {
     return;
   }
   if (run !== runId || stage !== 'draw') return;
-  // The flag goes up while the AI thinks (at most AI_WAIT); the morph waits for the answer.
-  const picked = (ai ? aiPicks() : Promise.resolve([])).then(picks => bestMatch(ai, picks));
-  await raise(picked);
-  const best = await picked;
-  if (run !== runId) return;
+  // The outline shows as soon as the match is known (the AI answers within AI_WAIT).
+  setStage('match');
+  const best = bestMatch(ai, ai ? await aiPicks() : []);
+  if (run !== runId || stage !== 'match') return;
   choose(best);
-  // the pole fades, uncovering the outline, then goes
-  pole.classList.add('out');
-  setTimeout(() => {
-    if (stage !== 'raise') pole.hidden = true;
-  }, 700);
 }
 $('match').addEventListener('click', findCountry);
 

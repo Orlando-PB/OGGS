@@ -247,10 +247,10 @@ function drawPick() {
   if (answerAt) marks.drawAnswer(kctx, px(pin), px(answerAt));
 }
 
-// After the guess: the flag on the round's real spot, a dashed line to it from the pin, and a
+// After the guess: a pin on the round's real spot, a dashed line to it from the pin, and a
 // zoom out until both and the matched country are in view. The guess is already on GeoGuessr's
 // (hidden) map by then and can't change.
-const ZOOM_MS = 2600;
+const ZOOM_MS = 1200;
 let answerAt = null;
 let runId = 0;
 function showAnswer() {

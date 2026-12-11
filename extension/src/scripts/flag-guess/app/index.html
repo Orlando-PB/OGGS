@@ -50,8 +50,6 @@
   .zoom button:hover { background: rgba(255, 255, 255, .85); }
   .zoom svg { width: 10px; height: 10px; stroke: currentColor; stroke-width: 2; }
   .row .hint { color: var(--muted); font-size: 12px; }
-  #pole { transition: opacity .6s ease; }
-  #pole.out { opacity: 0; pointer-events: none; }
   .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
   .row .gap { flex: 1; }
   button {
@@ -106,7 +104,6 @@
   <div class="stage">
     <canvas id="paper" width="720" height="480"></canvas>
     <canvas id="pick" width="720" height="480" hidden></canvas>
-    <canvas id="pole" width="720" height="480" hidden></canvas>
     <div class="zoom" id="zoom" hidden>
       <button type="button" id="in" title="Zoom in"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5h10M5 0v10"/></svg></button>
       <button type="button" id="out" title="Zoom out"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5h10"/></svg></button>
@@ -172,7 +169,6 @@
 <script src="paint.js"></script>
 <script src="match.js"></script>
 <script src="map.js"></script>
-<script src="raise.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
