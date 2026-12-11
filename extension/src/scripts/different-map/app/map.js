@@ -1,5 +1,5 @@
-// Different map, part 1 of 2: drawing the old world in a projection, and the view of it (zoom,
-// pan, the guess pin). Map coordinates are the projection's x and -y (so y grows down), radians.
+// Different map, part 1 of 2: drawing the world of an era, and the view of it (zoom,
+// pan, the guess pin). Map coordinates are the projection's x and -y (so y grows down).
 // The map is drawn pixel by pixel: each pixel is turned into a spot on the old globe, and
 // app.js's sample() says which modern country (or sea) is there, through the same plate maths
 // that places the guess. So what's drawn is exactly what a click there guesses.
@@ -7,13 +7,9 @@
 const $ = id => document.getElementById(id);
 const canvas = $('map');
 const ctx = canvas.getContext('2d');
-const DEG = Math.PI / 180;
 const MAX_ZOOM = 12;
 // a press that moves less than this (canvas px) is a click, not a drag
 const CLICK_SLOP = 5;
-// room round the land, as a share of its size
-const PAD = 0.06;
-const TRIM = 0.01;
 // redraw this long after the view stops moving; until then the last picture is stretched
 const SETTLE_MS = 80;
 // GeoGuessr's map is Google's: these are its colours, as 0xAABBGGRR for the pixel buffer
@@ -22,12 +18,14 @@ const LAND = 0xffe9eff2;
 const BORDER = 0xff9b9b9b;
 const OFF_MAP = 0xffe6eff4;
 const OFF = 0xffff;
+// sea today that was continent then (shelves): drawn as land, today's coast still drawn on it
+const SHELF = 0xfffe;
 
 const toParent = msg => {
   if (parent !== window) parent.postMessage(msg, '*');
 };
 
-// { proj, lng0, sample(lng, lat) -> country index or 0 for sea, box: [x0, y0, x1, y1] }
+// { proj, sample(lng, lat), box: [x0, y0, x1, y1] }
 let world = null;
 // map coords -> canvas px: x + X * s
 let at = { s: 1, x: 0, y: 0 };
@@ -38,39 +36,13 @@ let settleTimer = 0;
 // the guess, in map coords
 // biome-ignore lint/style/useConst: set in app.js
 let pin = null;
-// biome-ignore lint/style/useConst: set in app.js
-let borders = true;
 
-const wrapPi = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
-
-// The main land's extent on the old globe (the outermost 1% of it either way, stray islands,
-// left off), padded, inside the projected globe's.
-function landBox(proj, lng0, sample) {
-  const xs = [];
-  const ys = [];
-  for (let lat = -89.5; lat < 90; lat += 1)
-    for (let lng = -179.5; lng < 180; lng += 1) {
-      if (!sample(lng, lat)) continue;
-      const [x, y] = proj.forward(wrapPi((lng - lng0) * DEG), lat * DEG);
-      xs.push(x);
-      ys.push(-y);
-    }
-  const trim = v => {
-    v.sort((a, b) => a - b);
-    const cut = Math.floor(v.length * TRIM);
-    return [v[cut], v[v.length - 1 - cut]];
-  };
-  const [x0, x1] = trim(xs);
-  const [y0, y1] = trim(ys);
-  const [px, py] = [(x1 - x0) * PAD, (y1 - y0) * PAD];
-  const { x: ex, y: ey } = proj.edge;
-  return [Math.max(-ex, x0 - px), Math.max(-ey, y0 - py), Math.min(ex, x1 + px), Math.min(ey, y1 + py)];
-}
-
-// A map from app.js, drawn in projection proj around longitude lng0. Gives its aspect ratio.
-function setWorld(proj, lng0, sample) {
-  world = { proj, lng0, sample, box: landBox(proj, lng0, sample) };
-  const [x0, y0, x1, y1] = world.box;
+// A map from app.js: its projection and sample(lng, lat) -> what's there (see sampleView).
+// Gives its aspect ratio.
+function setWorld(proj, sample) {
+  const box = proj.box;
+  world = { proj, sample, box };
+  const [x0, y0, x1, y1] = box;
   $('stage').style.aspectRatio = `${x1 - x0} / ${y1 - y0}`;
   at = { s: 0, x: 0, y: 0 };
   shot = null;
@@ -78,24 +50,18 @@ function setWorld(proj, lng0, sample) {
   return (x1 - x0) / (y1 - y0);
 }
 
-// Map coords -> [lng, lat] degrees on the old globe, or null off it.
-function toLngLat([X, Y]) {
-  const r = world.proj.inverse(X, -Y);
-  if (!r || Math.abs(r[0]) > Math.PI) return null;
-  return [wrapPi(r[0] + world.lng0 * DEG) / DEG, r[1] / DEG];
-}
+// Map coords -> [lng, lat] degrees on the map's globe, or null off it.
+const toLngLat = ([X, Y]) => world.proj.inverse(X, -Y);
 
-// What's under every pixel of the view: a country index, 0 for sea, OFF off the globe.
+// What's under every pixel of the view: a country index (+1), SHELF, 0 for sea, OFF off the map.
 function sampleView(w, h) {
   const ids = new Uint16Array(w * h).fill(OFF);
-  const { proj, lng0, sample } = world;
+  const { proj, sample } = world;
   for (let y = 0; y < h; y++) {
-    const r = proj.row(-(y + 0.5 - at.y) / at.s);
-    if (!r) continue;
-    const lat = r[0] / DEG;
+    const Y = -(y + 0.5 - at.y) / at.s;
     for (let x = 0; x < w; x++) {
-      const l = ((x + 0.5 - at.x) / at.s) * r[1];
-      if (Math.abs(l) <= Math.PI) ids[y * w + x] = sample(wrapPi(l + lng0 * DEG) / DEG, lat);
+      const p = proj.inverse((x + 0.5 - at.x) / at.s, Y);
+      if (p) ids[y * w + x] = sample(p[0], p[1]);
     }
   }
   return ids;
@@ -109,7 +75,7 @@ function paint(ids, w, h) {
   for (let i = 0; i < w * h; i++) {
     const k = ids[i];
     if (k === OFF) px[i] = OFF_MAP;
-    else if (borders && edgeAt(ids, i, w, h)) px[i] = BORDER;
+    else if (edgeAt(ids, i, w, h)) px[i] = BORDER;
     else px[i] = k ? LAND : SEA;
   }
   return img;
@@ -153,8 +119,6 @@ function draw() {
   // GeoGuessr's own pin picture (marks.js)
   if (pin) marks.drawPin(ctx, toCanvas(pin));
 }
-// Borders on or off: the same view, drawn again.
-const redraw = () => render();
 
 const toCanvas = ([X, Y]) => [at.x + X * at.s, at.y + Y * at.s];
 function toMap(e) {

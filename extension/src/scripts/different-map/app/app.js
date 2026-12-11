@@ -1,27 +1,59 @@
-// Different map, part 2 of 2: turning a click on the old world into a spot on today's, and the
-// wiring. Each map (maps/<id>.json, made by dev/tools/pangea/build.mjs from a plate model) has
-// the modern outlines moved to where their plates were, each plate's rotation, and a raster
-// (maps/<id>.png) of which plate every spot of the old world belongs to. A click is turned back
-// with its plate's rotation, so it lands where that bit of crust is today, not on a stretched
-// copy of a modern map. Open sea belongs to the nearest plate. The maths is in plates.js.
+// Different map, part 2 of 2: what's at each spot of the map, where a click guesses, and the
+// wiring. The world at one of several eras (maps/eras.json, from Rodinia to 50 million years
+// from now; each maps/<file>.json + .png made by dev/tools/pangea/build.mjs from a plate model):
+// each plate's rotation and a raster of which plate every spot of that world belongs to. A click
+// is turned back with its plate's rotation (plates.js), so it lands where that bit of crust is
+// today, not on a stretched copy of a modern map. Open sea belongs to the nearest plate. The map
+// is drawn through the same sample(), so what's drawn is exactly what's guessed.
 // Talks to the page only by postMessage. Up: 'ready', 'height', 'shape' { aspect } (the map's
 // width over height), 'pick' { guess } on each click (the page puts GeoGuessr's pin there) and
-// 'go' on Guess. Down: 'setup' { map, projection,
-// borders }, 'reset' each round, 'placed' { ok } after a pick, 'failed' when GeoGuessr's Guess
-// couldn't be pressed, and 'pin' { src, w, h }, GeoGuessr's own pin as a picture (core/pins.js).
+// 'go' on Guess. Down: 'setup' { era } (index into eras.json), 'reset' each round, 'placed'
+// { ok } after a pick, 'failed' when GeoGuessr's Guess couldn't be pressed, and 'pin'
+// { src, w, h }, GeoGuessr's own pin as a picture (core/pins.js).
 
-// { name, time, lng0, plates: [matrix], ids: Uint16Array, w, h } for the map in use
-let old = null;
 // today's countries as a raster, CW x CH, top row north: index into geo.json's codes + 1, 0 sea
 const CW = 4096;
 const CH = 2048;
+const countriesReady = Promise.all([
+  fetch('../../draw-guess/app/data/geo.json').then(r => r.json()),
+  fetch('maps/antarctica.json').then(r => r.json()),
+]).then(([geo, ATA]) => rasterize({ ...geo, ATA }));
 let countries = null;
-const geoReady = fetch('../../draw-guess/app/data/geo.json').then(r => r.json());
-let wanted = '';
+
+const countryAt = (lat, lng) => {
+  const x = Math.min(CW - 1, Math.floor(((lng + 180) / 360) * CW));
+  const y = Math.min(CH - 1, Math.floor(((90 - lat) / 180) * CH));
+  return countries[y * CW + x];
+};
+
+const erasReady = fetch('maps/eras.json').then(r => r.json());
+
+// the era in use: { label, proj, sample(lng, lat) -> what's drawn there (map.js), today([lng,
+// lat]) -> the guess }
+let current = null;
+let wanted = -1;
 let stage = 'load';
 
-async function loadMap(id) {
-  const data = await fetch(`maps/${id}.json`).then(r => r.json());
+async function loadEra(i) {
+  const eras = await erasReady;
+  const old = await loadMap(eras[i] ?? eras[Math.floor(eras.length / 2)]);
+  return {
+    label: old.label,
+    proj: projections.equalEarth(old.lng0),
+    // Only crust that existed then shows today's land; continental crust that's sea today (a
+    // shelf) is drawn as land too.
+    sample(lng, lat) {
+      const o = plates.back(old, lng, lat);
+      const crust = old.crust[o[2]];
+      if (!crust) return 0;
+      return countryAt(o[0], o[1]) || (crust & 2 ? SHELF : 0);
+    },
+    today: p => plates.today(old, p),
+  };
+}
+
+async function loadMap({ file }) {
+  const data = await fetch(`maps/${file}.json`).then(r => r.json());
   const blob = await fetch(`maps/${data.raster.src}`).then(r => r.blob());
   // the channels are data, so no colour conversion
   const bitmap = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
@@ -31,10 +63,15 @@ async function loadMap(id) {
   cx.drawImage(bitmap, 0, 0);
   const px = cx.getImageData(0, 0, w, h).data;
   const ids = new Uint16Array(w * h);
-  for (let i = 0; i < ids.length; i++) ids[i] = px[i * 4] + px[i * 4 + 1] * 256;
+  const crust = new Uint8Array(w * h);
+  for (let i = 0; i < ids.length; i++) {
+    ids[i] = px[i * 4] + px[i * 4 + 1] * 256;
+    crust[i] = px[i * 4 + 2];
+  }
   return {
     ...data,
     ids,
+    crust,
     w,
     h,
     plates: data.plates.map(([, plng, plat, a]) => plates.matrix(plng, plat, a)),
@@ -76,54 +113,32 @@ function crossings(poly) {
 // [lng, lat] -> raster position, measured from cell middles
 const cellXY = ([lng, lat]) => [((lng + 180) / 360) * CW - 0.5, ((90 - lat) / 180) * CH - 0.5];
 
-// [lng, lat] on the old globe -> the modern country there today (index + 1), or 0 for sea.
-function sample(lng, lat) {
-  const [la, ln] = plates.back(old, lng, lat);
-  const x = Math.min(CW - 1, Math.floor(((ln + 180) / 360) * CW));
-  const y = Math.min(CH - 1, Math.floor(((90 - la) / 180) * CH));
-  return countries[y * CW + x];
-}
+const tip = () => `${current.label}. Click where you think you are`;
 
-const ago = t => (t >= 1 ? `${t} million years ago` : 'today');
-const pickTip = () => `${old.name}, ${ago(old.time)}. Click where you think you are`;
-
-// A new map or projection from the page's settings. The pin and the round carry on.
-async function setup({ map, projection, borders: b }) {
-  borders = b !== false;
-  const proj = projections[projection] ?? projections.mercator;
-  const key = `${map}|${projection}`;
-  if (key === wanted) return redraw();
-  wanted = key;
+// An era from the page's settings. A pin from another era means nothing here, so it goes.
+async function setup({ era }) {
+  if (era === wanted) return;
+  wanted = era;
   try {
-    if (old?.id !== map) {
-      const [m, geo] = await Promise.all([loadMap(map), geoReady]);
-      countries = rasterize({ ...geo, ...m.extra });
-      old = { ...m, id: map };
-    }
-    if (wanted !== key) return;
+    const [m] = await Promise.all([loadEra(era), countriesReady.then(c => (countries = c))]);
+    if (wanted !== era) return;
+    current = m;
   } catch (err) {
-    wanted = '';
+    wanted = -1;
     $('tip').textContent = `The map didn't load: ${err.message}`;
     return;
   }
-  const where = pin && toLngLat(pin);
-  toParent({ ggs: 'shape', aspect: setWorld(proj, old.lng0, sample) });
-  // the guess stays on the same spot of the old world
-  pin = where ? projectPoint(where) : null;
-  draw();
-  if (stage === 'load') reset();
+  toParent({ ggs: 'shape', aspect: setWorld(current.proj, current.sample) });
+  if (stage === 'load' || pin) reset();
+  else if (stage === 'pick') $('tip').textContent = tip();
 }
-const projectPoint = ([lng, lat]) => {
-  const [x, y] = world.proj.forward(wrapPi((lng - world.lng0) * DEG), lat * DEG);
-  return [x, -y];
-};
 
 function reset() {
-  if (!old) return;
+  if (!current) return;
   pin = null;
   $('guess').disabled = true;
   stage = 'pick';
-  $('tip').textContent = pickTip();
+  $('tip').textContent = tip();
   fitView();
 }
 
@@ -135,13 +150,13 @@ onPick = p => {
   pin = p;
   $('guess').disabled = true;
   draw();
-  toParent({ ggs: 'pick', guess: plates.today(old, where) });
+  toParent({ ggs: 'pick', guess: current.today(where) });
 };
 
 function placed(ok) {
   if (stage !== 'pick' || !pin) return;
   $('guess').disabled = !ok;
-  $('tip').textContent = ok ? pickTip() : "Couldn't place the guess. Click again";
+  $('tip').textContent = ok ? tip() : "Couldn't place the guess. Click again";
 }
 
 function submit() {

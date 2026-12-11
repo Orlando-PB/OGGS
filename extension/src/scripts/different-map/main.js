@@ -1,6 +1,6 @@
-// Different map: an old world (Pangea, from a plate model) over GeoGuessr's guess map, through
-// core/board.js. Each click on it puts GeoGuessr's pin where that bit of crust is today, worked
-// out in the board (app/), and the board's Guess presses GeoGuessr's. The result is GeoGuessr's own.
+// Different map: the world at another era (Pangea by default, from a plate model) over
+// GeoGuessr's guess map, through core/board.js. Each click puts GeoGuessr's pin where that bit
+// of crust is today, worked out in the board (app/), and the board's Guess presses GeoGuessr's. The result is GeoGuessr's own.
 (() => {
   const ggs = globalThis.__ggs;
   const MAX_W = 620;
@@ -11,7 +11,7 @@
     let guess = null;
     // the map's width over height, from the board once it's drawn
     let aspect = 1.6;
-    const setup = c => ({ ggs: 'setup', map: c.map, projection: c.projection, borders: c.borders });
+    const setup = c => ({ ggs: 'setup', era: Number(c.era) });
     const board = ggs.board({
       id: 'different-map',
       app: 'src/scripts/different-map/app/index.html',

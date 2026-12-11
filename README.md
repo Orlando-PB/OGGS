@@ -48,7 +48,7 @@ Adds a modifier lasting 30 seconds at set intervals.
 | **Draw the country** | The guess map becomes a drawing board. Draw the country you think you're in and pin your spot. It snaps to the closest real country. |
 | **Draw the flag** | The guess map becomes a drawing board. Paint the flag, then guess on the normal map with every other country greyed out. With AI on, a quick AI guess helps read the painting. |
 | **Guess on Jack** | The guess map becomes a photo of JackSucksAtGeography. Every part of his face is a country (each tooth, his eyes, his ears...) and the background is the sea. Work out which is which and click. |
-| **Different map** | The guess map becomes Pangea, 200 million years ago, in Mercator, Equal Earth or plate carrée. Your pin goes where that bit of land is today: each plate is turned back with its own rotation (from the Müller et al. 2019 plate model, via GPlates), so it's not a stretched modern map. |
+| **Different map** | The guess map becomes the world as it was (or will be), picked with a slider from Rodinia, 1000 million years ago, to 50 million years from now. Pangea by default. Your pin goes where that bit of land is today: each plate is turned back with its own rotation (from the Müller et al. 2022 plate model, via GPlates), so it's not a stretched modern map. |
 | **Show latitude / Show longitude** | Shows the lat/long of the round's location. |
 | **Show area** | Shows an area around the round's location. |
 | **Show distance** | Each pin you drop shows how far it is from the spot. |

@@ -5271,7 +5271,8 @@ section.flat .status:empty { display: none; }
   globalThis.__ggs.registry.push({
     id: 'different-map',
     name: 'Different map',
-    description: 'Guess on Pangea. Your pin goes where that bit of land is today.',
+    description:
+      'Guess on the world as it was, from Rodinia to 50 million years from now. Your pin goes where that land is today.',
     section: 'guessing',
     defaultEnabled: false,
     // one board over the guess map at a time; the others move, add or score pins on the real
@@ -5295,35 +5296,36 @@ section.flat .status:empty { display: none; }
     // the guess map is hidden, so its leftover Google bits go too
     turnsOn: [{ id: 'clean', key: 'google' }],
     options: [
+      // one stop per era in app/maps/eras.json (dev/tools/pangea/build.mjs's ERAS), same labels
       {
-        key: 'map',
-        label: 'Map',
-        type: 'select',
-        default: 'pangea',
-        // each is app/maps/<value>.json, made by dev/tools/pangea/build.mjs
-        choices: [{ value: 'pangea', label: 'Pangea (200 million years ago)' }],
-      },
-      {
-        key: 'projection',
-        label: 'Projection',
-        type: 'select',
-        default: 'mercator',
-        // each is an entry in app/projections.js
-        choices: [
-          { value: 'mercator', label: 'Mercator' },
-          { value: 'equal-earth', label: 'Equal Earth' },
-          { value: 'plate-carree', label: 'Plate carrée' },
+        key: 'era',
+        label: 'When',
+        type: 'slider',
+        min: 0,
+        max: 10,
+        default: 5,
+        steps: [
+          'Rodinia, 1000 million years ago',
+          '750 million years ago',
+          'Gondwana, 540 million years ago',
+          '400 million years ago',
+          '300 million years ago',
+          'Pangea, 200 million years ago',
+          '150 million years ago',
+          '100 million years ago',
+          'Dinosaurs die out, 66 million years ago',
+          'Today',
+          '50 million years from now',
         ],
       },
-      { key: 'borders', label: 'Show modern borders', type: 'checkbox', default: true },
     ],
   });
 })();
 
 // ==================== src/scripts/different-map/main.js ===========================
-// Different map: an old world (Pangea, from a plate model) over GeoGuessr's guess map, through
-// core/board.js. Each click on it puts GeoGuessr's pin where that bit of crust is today, worked
-// out in the board (app/), and the board's Guess presses GeoGuessr's. The result is GeoGuessr's own.
+// Different map: the world at another era (Pangea by default, from a plate model) over
+// GeoGuessr's guess map, through core/board.js. Each click puts GeoGuessr's pin where that bit
+// of crust is today, worked out in the board (app/), and the board's Guess presses GeoGuessr's. The result is GeoGuessr's own.
 (() => {
   const ggs = globalThis.__ggs;
   const MAX_W = 620;
@@ -5334,7 +5336,7 @@ section.flat .status:empty { display: none; }
     let guess = null;
     // the map's width over height, from the board once it's drawn
     let aspect = 1.6;
-    const setup = c => ({ ggs: 'setup', map: c.map, projection: c.projection, borders: c.borders });
+    const setup = c => ({ ggs: 'setup', era: Number(c.era) });
     const board = ggs.board({
       id: 'different-map',
       app: 'src/scripts/different-map/app/index.html',

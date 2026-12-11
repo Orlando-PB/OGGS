@@ -1,5 +1,6 @@
 // Different map's board maths (extension/src/scripts/different-map/app/): a click on the old
-// world has to land where that crust is today, and every projection has to undo itself.
+// world has to land where that crust is today, the projection has to undo itself, and the
+// popup's era slider has to match the eras built.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -30,8 +31,8 @@ function readRaster(file, w, h) {
   return ids;
 }
 
-function loadMap(id) {
-  const data = JSON.parse(readFileSync(new URL(`maps/${id}.json`, APP), 'utf8'));
+function loadMap(file) {
+  const data = JSON.parse(readFileSync(new URL(`maps/${file}.json`, APP), 'utf8'));
   const { w, h } = data.raster;
   return {
     ...data,
@@ -50,28 +51,44 @@ const km = (a, b) => {
   return Math.acos(Math.min(1, d)) * 6371;
 };
 
-test('different map: a spot on Pangea turns back to where that land is today', () => {
-  const map = loadMap('pangea');
-  // where GPlates' own service puts these at 200 Ma (MULLER2019): today -> then
+test('different map: a spot on an old map turns back to where that land is today', () => {
+  // where GPlates' own service puts these (MULLER2022): file, today, then
   const cases = [
-    ['Recife', { lng: -35, lat: -8 }, [-10.9588, -24.6601]],
-    ['Germany', { lng: 10, lat: 52 }, [16.1856, 21.4902]],
-    ['India', { lng: 78, lat: 22 }, [38.2101, -49.3859]],
+    ['200', 'Recife', { lng: -35, lat: -8 }, [-9.5747, -18.345]],
+    ['200', 'Germany', { lng: 10, lat: 52 }, [18.5687, 27.2791]],
+    ['200', 'India', { lng: 78, lat: 22 }, [34.966, -44.7126]],
+    ['1000', 'Recife', { lng: -35, lat: -8 }, [47.8182, 17.3634]],
+    ['1000', 'Australia', { lng: 134, lat: -25 }, [-141.382, -60.8182]],
+    ['0', 'Recife', { lng: -35, lat: -8 }, [-35, -8]],
   ];
-  for (const [name, now, then] of cases) {
-    const got = plates.today(map, then);
-    assert.ok(km(got, now) < 5, `${name} came back ${km(got, now).toFixed(0)} km off`);
+  for (const [file, name, now, then] of cases) {
+    const got = plates.today(loadMap(file), then);
+    assert.ok(km(got, now) < 5, `${name} at ${file} Ma came back ${km(got, now).toFixed(0)} km off`);
   }
 });
 
-test('different map: every projection undoes itself', () => {
-  for (const [name, p] of Object.entries(projections)) {
-    for (const l of [-3, -1.2, 0, 0.7, 3]) {
-      for (const t of [-1.4, -0.6, 0, 0.3, 1.4]) {
-        const [x, y] = p.forward(l, t);
-        const back = p.inverse(x, y);
-        assert.ok(Math.abs(back[0] - l) < 1e-9 && Math.abs(back[1] - t) < 1e-9, `${name} at ${l}, ${t}`);
-      }
+test('different map: Equal Earth undoes itself', () => {
+  const p = projections.equalEarth(30);
+  for (const lng of [-149, -60, 0, 8, 45, 120, 209]) {
+    for (const lat of [-80, -30, 0, 20, 85]) {
+      const back = p.inverse(...p.forward(lng, lat));
+      const dl = ((back[0] - lng + 540) % 360) - 180;
+      assert.ok(Math.abs(dl) < 1e-6 && Math.abs(back[1] - lat) < 1e-6, `at ${lng}, ${lat}`);
     }
   }
+});
+
+test('different map: the popup slider has one stop per era, with the same names', () => {
+  const eras = JSON.parse(readFileSync(new URL('maps/eras.json', APP), 'utf8'));
+  const page = vm.createContext({});
+  page.globalThis = page;
+  page.__ggs = { registry: [] };
+  vm.runInContext(readFileSync(new URL('../meta.js', APP), 'utf8'), page);
+  const era = page.__ggs.registry[0].options.find(o => o.key === 'era');
+  assert.deepEqual(
+    [...era.steps],
+    eras.map(e => e.label),
+  );
+  assert.equal(era.max - era.min + 1, eras.length);
+  assert.equal(eras[era.default].t, 200, 'Pangea by default');
 });

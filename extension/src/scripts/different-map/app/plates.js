@@ -21,14 +21,15 @@
     ];
   }
 
-  // [lng, lat] on the old globe -> [lat, lng] today, into `out` (reused, as the board calls this
-  // for every pixel). ids is the map's raster (top row north, w x h), each cell an index into
-  // plates (matrices) plus one.
-  const out = [0, 0];
+  // [lng, lat] on the old globe -> [lat, lng] today and the raster cell it was in, into `out`
+  // (reused, as the board calls this for every pixel). ids is the map's raster (top row north,
+  // w x h), each cell an index into plates (matrices) plus one.
+  const out = [0, 0, 0];
   function back({ ids, w, h, plates }, lng, lat) {
     const x = Math.min(w - 1, Math.max(0, Math.floor(((lng + 180) / 360) * w)));
     const y = Math.min(h - 1, Math.max(0, Math.floor(((90 - lat) / 180) * h)));
-    const m = plates[ids[y * w + x] - 1];
+    out[2] = y * w + x;
+    const m = plates[ids[out[2]] - 1];
     const cl = Math.cos(lat * D);
     const vx = cl * Math.cos(lng * D);
     const vy = cl * Math.sin(lng * D);
