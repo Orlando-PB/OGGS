@@ -1,7 +1,8 @@
 // Draw the flag: a paint board (app/) over GeoGuessr's guess map, through core/board.js. Paint
 // the flag and the board finds the country with the closest flag. Then the board goes and
 // GeoGuessr's own map comes back with the rest of the world greyed out, so the guess is made
-// as normal: GeoGuessr's pin, its Guess button, and the round timer guessing a pin left down.
+// as normal: GeoGuessr's pin (put down in the country at once, so the timer always guesses),
+// its Guess button, and the round timer guessing a pin left down.
 // With "guess must go inside" on, a pin outside the country comes off again and Guess is held.
 (() => {
   const ggs = globalThis.__ggs;
@@ -38,9 +39,24 @@
       mask.setStyle(f => STYLES[f.getProperty('kind')]);
       mask.setMap(attachedTo);
       const biggest = Math.max(...polys.map(([outer]) => area(outer)));
-      const b = shapeOf(polys.filter(([outer]) => area(outer) >= VIEW_PIECE * biggest)).bounds;
+      const main = shapeOf(polys.filter(([outer]) => area(outer) >= VIEW_PIECE * biggest));
+      const b = main.bounds;
       ctx.map.fitBounds({ south: b.south, north: b.north, west: wrap(b.west), east: wrap(b.east) }, 10);
       showMatch(ctx);
+      pinInside(main);
+    }
+    // GeoGuessr's pin goes down in the country at once (the middle of its middle row of land), so
+    // the round timer running out still guesses there. A click moves it as normal.
+    function pinInside(main) {
+      const pin = ggs.maps.lastGuess();
+      if (pin && !outside(pin)) return;
+      const { rowAt, alongRow } = ggs.countryRows;
+      const spot = alongRow(rowAt(main, 0.5), 0.5);
+      try {
+        ggs.maps.placeGuess(spot.lat, spot.lng, { pan: false });
+      } catch (err) {
+        ggs.log('flag-guess: could not place the pin', err);
+      }
     }
     // The painting, the matched flag and the match on the map. A small map shows only the name.
     const showMatch = ctx =>

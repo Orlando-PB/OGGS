@@ -268,3 +268,15 @@ test('flag board: the grey comes off once guessed, as the results can show on th
   await page.tick(400);
   assert.equal(masks.filter(m => m.map).length, 0);
 });
+
+test('flag board: the pin goes down inside the matched country at once, so the timer guesses there', async () => {
+  const { page, maps, win } = await flagPage();
+  assert.equal(maps.state.pin ?? null, null);
+  up(page, win, { ggs: 'country', code: 'FRA', name: 'France', score: 90 });
+  await page.tick(400);
+  const pin = maps.state.pin;
+  assert.ok(pin && pin.lat > 40 && pin.lat < 50 && pin.lng > 0 && pin.lng < 10);
+  // the timer running out guesses the pin left down
+  maps.submitGuess();
+  assert.equal(page.ggs.game.guessed(), true);
+});
