@@ -25,7 +25,7 @@
 // ctx: { cfg, map, loc (null until known), gm, rand(), pick(), add(spec), remove(overlay),
 //   note(text, pic), status(text) }. rand() is a stream seeded by loc. pick() is seeded by the
 //   real round, so it's the same whether lying or not. note() puts a badge on the map ('' hides
-//   it), with an optional small picture (an image URL) before the text.
+//   it), with optional small pictures (an image URL, or a list of them) before the text.
 // ggs.aid.hints[id] = { shapes(ctx), random(rand) -> cfg } lists the hint scripts for Lying
 // hints to pick from. ggs.aid also carries geo.js's geometry helpers (ggs.aid.distance etc).
 // The location is only used to draw an area it's inside, a distance, or to pick between the
@@ -51,16 +51,16 @@
   const NOTE_CSS =
     `padding:4px 9px;border-radius:6px;background:${ggs.YELLOW};color:${ggs.INK};` +
     'font:800 13px/1.2 system-ui,sans-serif;display:flex;align-items:center;gap:6px;';
-  const PIC_CSS = `height:16px;outline:1px solid ${ggs.INK};`;
-  // The note's badge (made the first time), with its text and an optional picture before it.
+  const PIC_CSS = `width:30px;height:20px;outline:1px solid ${ggs.INK};`;
+  // The note's badge (made the first time), with its text and optional pictures before it.
   function fillNote(el, text, pic) {
     if (!el) {
       el = document.createElement('div');
       el.style.cssText = NOTE_CSS;
     }
     el.textContent = text;
-    if (pic) {
-      const img = Object.assign(document.createElement('img'), { src: pic, alt: '' });
+    for (const src of [pic ?? []].flat().reverse()) {
+      const img = Object.assign(document.createElement('img'), { src, alt: '' });
       img.style.cssText = PIC_CSS;
       el.prepend(img);
     }

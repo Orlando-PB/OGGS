@@ -3,7 +3,8 @@
 // match goes up to the page (main.js), which shows GeoGuessr's own map with that country picked
 // out, to guess on as normal.
 // Talks to the page only by postMessage. Up: 'ready', 'height', and 'country' { code, name,
-// score, a2 (the flag's ISO code), painting (a small PNG data URL) } once matched. Down: 'reset', 'answer' (the round's spot, for the round lift in
+// score, painting and flag (small PNG data URLs of the painting and the matched flag) } once
+// matched. Down: 'reset', 'answer' (the round's spot, for the round lift in
 // match.js) and 'ai' (the AI setting).
 // Suggested by @Dilbot447 on YouTube.
 // Part 3 of 3: the stages and the wiring. paint.js and match.js come first.
@@ -51,19 +52,19 @@ async function findCountry() {
     code: best.country ?? best.code,
     name: best.name,
     score: best.score,
-    a2: best.a2,
-    painting: smallPainting(),
+    painting: small(paper),
+    flag: small(sprite, ...spriteAt(best.code), SPRITE_W, SPRITE_H),
   });
   setStage('done');
 }
 $('match').addEventListener('click', findCountry);
 
-// The painting at 48x32, for the page's note beside the matched country's name.
-function smallPainting() {
-  const c = Object.assign(document.createElement('canvas'), { width: 48, height: 32 });
+// A picture (or part of one) at 60x40, for the page's note beside the matched country's name.
+function small(src, ...part) {
+  const c = Object.assign(document.createElement('canvas'), { width: 60, height: 40 });
   const g = c.getContext('2d');
   g.imageSmoothingQuality = 'high';
-  g.drawImage(paper, 0, 0, c.width, c.height);
+  g.drawImage(src, ...part, 0, 0, c.width, c.height);
   return c.toDataURL('image/png');
 }
 

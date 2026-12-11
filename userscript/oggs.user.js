@@ -3011,7 +3011,7 @@ section.flat .status:empty { display: none; }
 // ctx: { cfg, map, loc (null until known), gm, rand(), pick(), add(spec), remove(overlay),
 //   note(text, pic), status(text) }. rand() is a stream seeded by loc. pick() is seeded by the
 //   real round, so it's the same whether lying or not. note() puts a badge on the map ('' hides
-//   it), with an optional small picture (an image URL) before the text.
+//   it), with optional small pictures (an image URL, or a list of them) before the text.
 // ggs.aid.hints[id] = { shapes(ctx), random(rand) -> cfg } lists the hint scripts for Lying
 // hints to pick from. ggs.aid also carries geo.js's geometry helpers (ggs.aid.distance etc).
 // The location is only used to draw an area it's inside, a distance, or to pick between the
@@ -3037,16 +3037,16 @@ section.flat .status:empty { display: none; }
   const NOTE_CSS =
     `padding:4px 9px;border-radius:6px;background:${ggs.YELLOW};color:${ggs.INK};` +
     'font:800 13px/1.2 system-ui,sans-serif;display:flex;align-items:center;gap:6px;';
-  const PIC_CSS = `height:16px;outline:1px solid ${ggs.INK};`;
-  // The note's badge (made the first time), with its text and an optional picture before it.
+  const PIC_CSS = `width:30px;height:20px;outline:1px solid ${ggs.INK};`;
+  // The note's badge (made the first time), with its text and optional pictures before it.
   function fillNote(el, text, pic) {
     if (!el) {
       el = document.createElement('div');
       el.style.cssText = NOTE_CSS;
     }
     el.textContent = text;
-    if (pic) {
-      const img = Object.assign(document.createElement('img'), { src: pic, alt: '' });
+    for (const src of [pic ?? []].flat().reverse()) {
+      const img = Object.assign(document.createElement('img'), { src, alt: '' });
       img.style.cssText = PIC_CSS;
       el.prepend(img);
     }
@@ -5053,18 +5053,6 @@ section.flat .status:empty { display: none; }
     outline: { strokeColor: '#1c1a2e', strokeWeight: 2, strokeOpacity: 0.9, zIndex: 3, clickable: false },
   };
 
-  // A flag emoji from an ISO code: two regional letters ('fr'), or for England, Scotland and
-  // Wales ('gb-eng') the black flag with tag letters. '' for anything else.
-  function flagEmoji(a2) {
-    const cp = c => c.codePointAt(0);
-    if (/^[a-z]{2}$/.test(a2 ?? '')) return String.fromCodePoint(...[...a2].map(c => 0x1f1e6 + cp(c) - 97));
-    if (/^gb-[a-z]{3}$/.test(a2 ?? '')) {
-      const tags = [...a2.replace('-', '')].map(c => 0xe0000 + cp(c));
-      return String.fromCodePoint(0x1f3f4, ...tags, 0xe007f);
-    }
-    return '';
-  }
-
   function start(cfg) {
     // the matched country, for this round: { code, name, round }
     let country = null;
@@ -5093,18 +5081,16 @@ section.flat .status:empty { display: none; }
       ctx.map.fitBounds({ south: b.south, north: b.north, west: wrap(b.west), east: wrap(b.east) }, 10);
       showMatch(ctx);
     }
-    // The painting, the matched flag's emoji and the match, in the map's corner.
-    const showMatch = ctx =>
-      ctx.note(`${flagEmoji(country.a2)} ${country.name}, ${country.score}% match`.trim(), country.painting);
+    // The painting, the matched flag and the match, in the map's corner.
+    const showMatch = ctx => ctx.note(`${country.name}, ${country.score}% match`, country.pics);
 
     function matched(d) {
       country = {
         code: d.code,
         name: d.name,
         score: d.score,
-        a2: d.a2,
-        // only a PNG data URL goes into the page as a picture
-        painting: /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(d.painting) ? d.painting : null,
+        // only PNG data URLs go into the page as pictures
+        pics: [d.painting, d.flag].filter(src => /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(src)),
         round: ggs.game.roundKey(),
       };
       board.showMap();

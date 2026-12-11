@@ -232,7 +232,7 @@ test('flag board: the matched country shows on the real map, and Guess goes in w
     code: 'FRA',
     name: 'France',
     score: 90,
-    a2: 'fr',
+    flag: 'data:image/png;base64,AA==',
     painting: 'data:image/png;base64,AA==',
   });
   await page.tick(400);
