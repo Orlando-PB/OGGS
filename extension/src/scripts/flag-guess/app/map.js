@@ -105,8 +105,9 @@ const fromScreen = ([x, y], at = view.at) => [(x - at.x) / at.s, (y - at.y) / at
 // times it. The centre stays within half a world of the country, inside the copies drawn.
 const MAX_ZOOM = 64;
 const CLICK_SLOP = 5;
+const clampScale = s => Math.min(view.start.s * MAX_ZOOM, Math.max(view.start.s / 4, W / WORLD, s));
 function setView(s, x, y) {
-  s = Math.min(view.start.s * MAX_ZOOM, Math.max(view.start.s / 4, W / WORLD, s));
+  s = clampScale(s);
   const [cx, cy] = fromScreen([W / 2, H / 2], { s, x, y });
   const [x0, , x1] = view.box;
   const clampX = Math.min(x1 + WORLD / 2, Math.max(x0 - WORLD / 2, cx));
@@ -115,8 +116,10 @@ function setView(s, x, y) {
   drawPick();
 }
 // Zooms by k, keeping canvas point (cx, cy) still.
-function zoomAt([cx, cy], k) {
+// The zoom is clamped first, so at the limit the view stays put instead of jumping.
+function zoomAt([cx, cy], want) {
   const { s, x, y } = view.at;
+  const k = clampScale(s * want) / s;
   setView(s * k, cx - (cx - x) * k, cy - (cy - y) * k);
 }
 const zoomBy = k => zoomAt([W / 2, H / 2], k);
