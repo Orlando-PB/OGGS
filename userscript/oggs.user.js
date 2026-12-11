@@ -12349,9 +12349,9 @@ section.flat .status:empty { display: none; }
         label: 'New effect every',
         type: 'slider',
         min: 0,
-        max: 8,
-        default: 4,
-        steps: ['5 s', '10 s', '15 s', '20 s', '30 s', '45 s', '1 min', '90 s', '2 min'],
+        max: 6,
+        default: 3,
+        steps: ['6 s', '8 s', '10 s', '12 s', '15 s', '20 s', '30 s'],
       },
       // a warning, shown only while the microphone isn't allowed; clicking it asks again
       { key: 'micNote', label: 'Mic effects disabled · click to allow the microphone', type: 'mic' },
@@ -12364,17 +12364,17 @@ section.flat .status:empty { display: none; }
 // Chaos mode: every so often a random effect switches on for LIFE_MS. An effect is another
 // script with random settings, or one of the Controls locks. While chaos runs, boot.js runs
 // ggs.chaos.mix()'s settings for every script outside Controls and UI.
-// The clocks only run while a guess map is on screen. Each round starts clean, with the first
-// effect FIRST_MS in (at once at intervals under 15 s). A drawing board stays for the rest of its round and ends the effects that
-// need the map.
+// The clocks only run while a guess map is on screen. Each round starts already busy: as many
+// effects as one interval keeps on (LIFE_MS / interval), with staggered times left, so one ends
+// per interval just as later. A drawing board stays for the rest of its round and ends the
+// effects that need the map.
 // The next effect is picked a whole interval ahead so slow ones (tile filters, Minecraft) can
 // prepare; Minecraft starts only LEAD before its slot. One that isn't ready in time waits a
 // turn and a quick one goes instead.
 (() => {
   const ggs = globalThis.__ggs;
-  const EVERY = [5, 10, 15, 20, 30, 45, 60, 90, 120]; // seconds, by the slider
+  const EVERY = [6, 8, 10, 12, 15, 20, 30]; // seconds, by the slider
   const LIFE_MS = 30000;
-  const FIRST_MS = 3000; // 0 at intervals under 15 s
   const TICK_MS = 250;
   // The guess map gone this long means the round is over. It can blink mid-round.
   const AWAY_MS = 1500;
@@ -12526,9 +12526,11 @@ section.flat .status:empty { display: none; }
   };
 
   function start(cfg) {
-    const first = () => (EVERY[cfg.every] < 15 ? 0 : FIRST_MS);
-    let next = first();
-    let span = next; // the countdown's full length
+    // clamped: a setting saved when the slider had more steps
+    const every = () => EVERY[Math.min(cfg.every, EVERY.length - 1)] * 1000;
+    let next = 0;
+    let span = every(); // the countdown's full length
+    let fresh = true; // the round's first slot fills it up (burst)
     let last = performance.now();
     let awaySince = 0;
     let lastRound = ggs.game.roundKey();
@@ -12582,7 +12584,7 @@ section.flat .status:empty { display: none; }
       if (LIARS.includes(key)) c.lies = true; // core/aid.js: half the rounds, a made-up spot
       return { key, name: meta.name, detail: describe(meta, c), cfg: c };
     }
-    function add(effect) {
+    function add(effect, left) {
       const { key } = effect;
       lastKey = key; // never the same one twice in a row
       delete effect.prep;
@@ -12597,7 +12599,7 @@ section.flat .status:empty { display: none; }
           } catch {}
         }, 300);
       } else {
-        effect.left = LIFE_MS;
+        effect.left = left;
       }
       active.set(key, effect);
       ggs.debug(`chaos: ${effect.name} ${effect.detail}`);
@@ -12616,7 +12618,7 @@ section.flat .status:empty { display: none; }
         .filter(k => !(quick && TILES.includes(k)) && ms >= (LEAD[k] ?? 0));
       const boards = can.filter(k => BOARDS.includes(k));
       const others = can.filter(k => !BOARDS.includes(k));
-      const board = boards.length && Math.random() < (DRAW_CHANCE * EVERY[cfg.every]) / 30;
+      const board = boards.length && Math.random() < (DRAW_CHANCE * every()) / 30000;
       // only boards left ticked: a board
       const key = board || !others.length ? (pick(boards) ?? null) : pick(others);
       return key && make(key);
@@ -12660,26 +12662,33 @@ section.flat .status:empty { display: none; }
     // Slot time: the queued effect goes if it still fits and is ready. If it's still getting
     // ready, a quick one goes now and it waits for the next slot.
     const stale = q => !(enabled(q.key) && fits(q.key)) || q.prep?.failed?.();
-    function slot() {
+    function slot(left = LIFE_MS) {
       if (queued && stale(queued)) unqueue();
       let e = queued;
       if (e?.prep && !e.prep.ready()) e = choose(0, true);
       else queued = null;
       if (!e) e = choose(0, true);
       if (e) {
-        add(e);
+        add(e, left);
         changed();
       }
       if (!queued) queue(span);
     }
     queue(next);
 
-    // A new round starts clean, with the first effect first() in. True if effects were on.
+    // The round's first slot: the effects a steady stream would have on, the oldest nearly done.
+    function burst() {
+      fresh = false;
+      for (let i = 0; i * span < LIFE_MS; i++) slot(LIFE_MS - i * span);
+    }
+    // A new round starts clean and is filled at once (burst). True if effects were on.
     function resetRound(round) {
       lastRound = round;
       const gone = active.size > 0;
       active.clear();
-      next = span = first();
+      next = 0;
+      span = every();
+      fresh = true;
       unqueue();
       queue(next);
       return gone;
@@ -12715,8 +12724,9 @@ section.flat .status:empty { display: none; }
       next -= dt;
       prepareDue();
       if (next > 0) return;
-      next = span = EVERY[cfg.every] * 1000;
-      slot();
+      next = span = every();
+      if (fresh) burst();
+      else slot();
     }
 
     const tick = setInterval(() => {
@@ -12765,7 +12775,7 @@ section.flat .status:empty { display: none; }
       update(n) {
         if (wantsMic(n) && !wantsMic(cfg)) askMic();
         cfg = n;
-        span = Math.min(span, EVERY[cfg.every] * 1000); // a shorter interval takes effect now
+        span = Math.min(span, every()); // a shorter interval takes effect now
         next = Math.min(next, span);
       },
       stop() {
