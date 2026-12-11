@@ -40,7 +40,7 @@ async function loadEra(i) {
   return {
     label: old.label,
     lng0: old.lng0,
-    proj: projections.equalEarth(old.lng0),
+    proj: projections.hammer(old.lng0),
     // Only crust that existed then shows today's land; continental crust that's sea today (a
     // shelf) is drawn as land too.
     sample(lng, lat) {

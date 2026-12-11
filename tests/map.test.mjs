@@ -67,8 +67,8 @@ test('different map: a spot on an old map turns back to where that land is today
   }
 });
 
-test('different map: Equal Earth undoes itself', () => {
-  const p = projections.equalEarth(30);
+test('different map: the projection undoes itself', () => {
+  const p = projections.hammer(30);
   for (const lng of [-149, -60, 0, 8, 45, 120, 209]) {
     for (const lat of [-80, -30, 0, 20, 85]) {
       const back = p.inverse(...p.forward(lng, lat));
