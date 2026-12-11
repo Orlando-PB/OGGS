@@ -3039,7 +3039,7 @@ section.flat .status:empty { display: none; }
       flex-direction: column; align-items: center; gap: 6px; pointer-events: none;
       container-type: inline-size; }
     [data-ggs-note] { display: flex; align-items: center; padding: 4px 9px; border-radius: 6px;
-      background: ${ggs.PAPER}; color: ${ggs.INK}; border: 1px solid ${ggs.INK}33;
+      background: #fff; color: ${ggs.INK};
       font: 800 13px/1.2 system-ui, sans-serif; white-space: nowrap; }
     [data-ggs-note][hidden] { display: none; }
     [data-ggs-note] .ggs-more { display: inline-flex; align-items: center; gap: 6px; overflow: hidden;
