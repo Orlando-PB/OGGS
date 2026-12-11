@@ -2,7 +2,7 @@
 // core/boot.js starting and stopping scripts.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CORE, fakeGoogle, fakeMaps, makePage, plain } from './page.mjs';
+import { CORE, element, fakeGoogle, fakeMaps, makePage, plain } from './page.mjs';
 
 // A board over a standard game, with the app's messages sent up by hand.
 function boardPage() {
@@ -157,6 +157,33 @@ test('boot: scripts start and stop with their settings', async () => {
   page.settings({ a: { enabled: false } });
   await page.tick(100);
   assert.deepEqual([...running], []);
+});
+
+// Settings can come before the page has a body, on a fresh load straight into a game (a daily
+// challenge link). Scripts that started then failed and stayed off until a setting changed.
+test('boot: scripts wait for the page body before starting', async () => {
+  const { page, running, fake, start } = bootPage('/challenge/C1', {});
+  const doc = page.window.document;
+  const body = doc.body;
+  let loaded = null;
+  doc.body = null;
+  doc.addEventListener = (type, fn) => {
+    if (type === 'DOMContentLoaded') loaded = fn;
+  };
+  fake('a');
+  page.ggs.scripts.a.start = () => {
+    doc.body.append(element()); // throws without a body, as blink's start did
+    running.add('a');
+    return { stop: () => running.delete('a') };
+  };
+  start();
+  page.settings({ a: { enabled: true } });
+  await page.tick(100);
+  assert.deepEqual([...running], []);
+  doc.body = body;
+  loaded();
+  await page.tick(100);
+  assert.deepEqual([...running], ['a']);
 });
 
 test('boot: a duel that might be ranked runs nothing until it is known to be friendly', async () => {

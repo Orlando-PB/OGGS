@@ -12984,8 +12984,14 @@ section.flat .status:empty { display: none; }
   const clashes = (meta, others) =>
     [...others].some(m => m.excludes?.includes(meta.id) || meta.excludes?.includes(m.id));
 
+  // Scripts put their elements in document.body as they start. Settings can arrive at
+  // document_start, before there is a body, so starting waits for the page to be parsed.
   function apply() {
     if (!settings) return;
+    if (!document.body) {
+      document.addEventListener('DOMContentLoaded', apply, { once: true });
+      return;
+    }
     const live = chaosOn() ? ggs.chaos.mix(settings) : settings;
     const on = new Map(); // id -> meta, for scripts switched on in this pass
     for (const meta of ggs.registry) {
