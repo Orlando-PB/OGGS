@@ -10,9 +10,10 @@ function aidPage() {
   page.load(...CORE);
   page.ggs.extBase = 'https://ext/';
   const maps = fakeMaps(page);
-  const round = { key: 'G|1', loc: { lat: 51.5, lng: -0.12 } };
+  const round = { key: 'G|1', loc: { lat: 51.5, lng: -0.12 }, guessed: false };
   page.ggs.game = {
     roundKey: () => round.key,
+    guessed: () => round.guessed,
     roundLocation: async () => round.loc,
     whyNoRound: () => '',
     context: () => ({ token: 'G' }),
@@ -163,7 +164,6 @@ function pinPage(...scripts) {
   const t = aidPage();
   const { page, ggs, google } = t;
   ggs.html = () => {};
-  ggs.game.guessed = () => false;
   ggs.maps.clearGuess = () => {
     t.maps.state.pin = null;
   };
@@ -286,4 +286,33 @@ test('Guess in a country: its view comes off the Google Map once the guess map h
   maps.state.map = true;
   await page.tick(2000);
   assert.equal(onMap(), 1);
+});
+
+test('Guess in a country: its view comes off once guessed, when the results show on the same map', async () => {
+  const { page, ggs, click, round } = pinPage(
+    'src/scripts/in-country/meta.js',
+    'src/scripts/in-country/rows.js',
+    'src/scripts/in-country/main.js',
+  );
+  const made = [];
+  const Data = page.window.google.maps.Data;
+  page.window.google.maps.Data = class extends Data {
+    constructor(o) {
+      super();
+      this.map = o?.map;
+      made.push(this);
+    }
+  };
+  ggs.scripts['in-country'].start({ country: 'AUS', world: false });
+  await page.tick(2000);
+  click(-25, 120);
+  await page.tick(2000);
+  const onMap = () => made.filter(d => d.map).length;
+  assert.equal(onMap(), 1);
+  round.guessed = true;
+  await page.tick(400);
+  assert.equal(onMap(), 0, 'the grey is off the results');
+  // and it doesn't come back later in the same round
+  await page.tick(3000);
+  assert.equal(onMap(), 0);
 });

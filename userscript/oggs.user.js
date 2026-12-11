@@ -3003,8 +3003,10 @@ section.flat .status:empty { display: none; }
 //     name(ctx): the name on that note, when it isn't the script's own.
 //     lies: true for a 50% chance each round that ctx.loc is a made-up spot (Lying hints).
 //       Settings with `lies` (as Chaos mode's have) do the same.
-//     away(ctx): the guess map left the screen: the round is over, or it blinked. attach()'s
-//       cleanup has run; attach() runs again when it's back.
+//     away(ctx): the guess map left the screen (the round is over, or it blinked) or the player
+//       has guessed. attach()'s cleanup has run; attach() runs again when it's back. Anything
+//       that should only show while guessing (a mask over the map) goes in attach(), since
+//       shapes and ctx.add() overlays stay on for the results.
 //     stop(ctx): the script is about to stop. Its overlays are still on the map.
 // ctx: { cfg, map, loc (null until known), gm, rand(), pick(), add(spec), remove(overlay),
 //   note(text), status(text) }. rand() is a stream seeded by loc. pick() is seeded by the real
@@ -3436,7 +3438,9 @@ section.flat .status:empty { display: none; }
       const tick = setInterval(() => {
         const now = ggs.maps.findGuessMap();
         const key = ggs.game.roundKey();
-        if (!now) return mapGone();
+        // Guessed counts as gone: the results can show on this same map (and a duel's
+        // spectating brings it back), so attach()'s changes come off until the next round.
+        if (!now || ggs.game.guessed()) return mapGone();
         goneSince = 0;
         catchUp(now, key);
         hooks.tick?.(ctx);
@@ -5040,6 +5044,10 @@ section.flat .status:empty { display: none; }
     let country = null;
     let polys = null;
     let mapCtx = null;
+    // The grey over the rest of the world. Only on the map while guessing (between attach()
+    // and its cleanup), so the results map is left plain.
+    let mask = null;
+    let attachedTo = null;
 
     function showCountry(ctx, geo) {
       // in-country/rows.js loads after this file, so it's read here, not at load
@@ -5047,13 +5055,13 @@ section.flat .status:empty { display: none; }
       polys = geo[country.code];
       if (!polys || !ctx.map) return;
       const all = shapeOf(polys).bounds;
-      const layer = new ctx.gm.Data();
-      layer.addGeoJson({
+      mask = new ctx.gm.Data();
+      mask.addGeoJson({
         type: 'FeatureCollection',
         features: ggs.aid.countryMask(polys, (all.west + all.east) / 2),
       });
-      layer.setStyle(f => STYLES[f.getProperty('kind')]);
-      ctx.add(layer);
+      mask.setStyle(f => STYLES[f.getProperty('kind')]);
+      mask.setMap(attachedTo);
       const biggest = Math.max(...polys.map(([outer]) => area(outer)));
       const b = shapeOf(polys.filter(([outer]) => area(outer) >= VIEW_PIECE * biggest)).bounds;
       ctx.map.fitBounds({ south: b.south, north: b.north, west: wrap(b.west), east: wrap(b.east) }, 10);
@@ -5067,7 +5075,7 @@ section.flat .status:empty { display: none; }
       const ctx = mapCtx;
       ggs.aid.loadGeo().then(
         geo => {
-          if (ctx && country?.round === ggs.game.roundKey()) showCountry(ctx, geo);
+          if (ctx && attachedTo && country?.round === ggs.game.roundKey()) showCountry(ctx, geo);
         },
         () => ctx?.status("Couldn't load the country outlines"),
       );
@@ -5081,9 +5089,20 @@ section.flat .status:empty { display: none; }
         usesLocation: false,
         attach(ctx) {
           mapCtx = ctx;
+          attachedTo = ctx.map;
+          mask?.setMap(attachedTo);
+          return () => {
+            attachedTo = null;
+            mask?.setMap(null);
+          };
         },
         round() {
-          country = polys = null;
+          mask?.setMap(null);
+          country = polys = mask = null;
+        },
+        // after the guess the match note goes too
+        away(ctx) {
+          if (ggs.game.guessed()) ctx.note('');
         },
         click(latLng, ctx) {
           if (!country || !polys) return;
@@ -6223,14 +6242,6 @@ section.flat .status:empty { display: none; }
     ctx.drawn = want;
   }
 
-  // The guess went out on the real world map, so the country view comes off.
-  function leave(ctx) {
-    ctx.guessed = true;
-    dropPin(ctx);
-    ctx.layer?.setMap(null);
-    ctx.map.setOptions({ restriction: null });
-  }
-
   // The lookalike pin, with GeoGuessr's own hidden while it's up.
   function dropPin(ctx) {
     if (ctx.shown) ctx.remove(ctx.shown);
@@ -6300,7 +6311,6 @@ section.flat .status:empty { display: none; }
       }
     },
     tick(ctx) {
-      if (!ctx.guessed && ctx.shape && ggs.game.guessed()) leave(ctx);
       const want = `${ggs.game.roundKey()}|${ctx.cfg.country}|${ctx.cfg.world}|${ctx.cfg.continents}`;
       if (ctx.guessed || ctx.drawn === want || ctx.loading || ctx.failedIn === ggs.game.roundKey()) return;
       ctx.loading = true;
@@ -6332,9 +6342,13 @@ section.flat .status:empty { display: none; }
       clearTimeout(ctx.noteTimer);
       ctx.noteTimer = setTimeout(() => ctx.note(''), 2000);
     },
-    // The guess map left the screen (the round is over, or it blinked): its Google Map may be
-    // showing the results now, so the country view (attach's cleanup) and the lookalike go.
-    away: dropPin,
+    // The guess went in, or the guess map left the screen (the round is over, or it blinked):
+    // its Google Map may be showing the results now, so the country view (attach's cleanup)
+    // and the lookalike go. After a guess nothing is drawn again until the next round.
+    away(ctx) {
+      if (ggs.game.guessed()) ctx.guessed = true;
+      dropPin(ctx);
+    },
     unpin(ctx) {
       ctx.pin = null;
       dropPin(ctx);

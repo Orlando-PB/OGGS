@@ -239,3 +239,25 @@ test('flag board: the matched country shows on the real map, and Guess goes in w
   maps.submitGuess();
   assert.equal(page.ggs.game.guessed(), true);
 });
+
+test('flag board: the grey comes off once guessed, as the results can show on the same map', async () => {
+  const { page, maps, win } = await flagPage();
+  const masks = [];
+  const Data = page.window.google.maps.Data;
+  page.window.google.maps.Data = class extends Data {
+    constructor() {
+      super();
+      masks.push(this);
+    }
+    setMap(m) {
+      this.map = m;
+    }
+  };
+  up(page, win, { ggs: 'country', code: 'FRA', name: 'France', score: 90 });
+  await page.tick(400);
+  assert.equal(masks.filter(m => m.map).length, 1);
+  maps.state.pin = { lat: 45, lng: 5 };
+  maps.submitGuess();
+  await page.tick(400);
+  assert.equal(masks.filter(m => m.map).length, 0);
+});

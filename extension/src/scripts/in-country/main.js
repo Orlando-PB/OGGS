@@ -223,14 +223,6 @@
     ctx.drawn = want;
   }
 
-  // The guess went out on the real world map, so the country view comes off.
-  function leave(ctx) {
-    ctx.guessed = true;
-    dropPin(ctx);
-    ctx.layer?.setMap(null);
-    ctx.map.setOptions({ restriction: null });
-  }
-
   // The lookalike pin, with GeoGuessr's own hidden while it's up.
   function dropPin(ctx) {
     if (ctx.shown) ctx.remove(ctx.shown);
@@ -300,7 +292,6 @@
       }
     },
     tick(ctx) {
-      if (!ctx.guessed && ctx.shape && ggs.game.guessed()) leave(ctx);
       const want = `${ggs.game.roundKey()}|${ctx.cfg.country}|${ctx.cfg.world}|${ctx.cfg.continents}`;
       if (ctx.guessed || ctx.drawn === want || ctx.loading || ctx.failedIn === ggs.game.roundKey()) return;
       ctx.loading = true;
@@ -332,9 +323,13 @@
       clearTimeout(ctx.noteTimer);
       ctx.noteTimer = setTimeout(() => ctx.note(''), 2000);
     },
-    // The guess map left the screen (the round is over, or it blinked): its Google Map may be
-    // showing the results now, so the country view (attach's cleanup) and the lookalike go.
-    away: dropPin,
+    // The guess went in, or the guess map left the screen (the round is over, or it blinked):
+    // its Google Map may be showing the results now, so the country view (attach's cleanup)
+    // and the lookalike go. After a guess nothing is drawn again until the next round.
+    away(ctx) {
+      if (ggs.game.guessed()) ctx.guessed = true;
+      dropPin(ctx);
+    },
     unpin(ctx) {
       ctx.pin = null;
       dropPin(ctx);

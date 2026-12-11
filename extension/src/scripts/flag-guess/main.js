@@ -19,6 +19,10 @@
     let country = null;
     let polys = null;
     let mapCtx = null;
+    // The grey over the rest of the world. Only on the map while guessing (between attach()
+    // and its cleanup), so the results map is left plain.
+    let mask = null;
+    let attachedTo = null;
 
     function showCountry(ctx, geo) {
       // in-country/rows.js loads after this file, so it's read here, not at load
@@ -26,13 +30,13 @@
       polys = geo[country.code];
       if (!polys || !ctx.map) return;
       const all = shapeOf(polys).bounds;
-      const layer = new ctx.gm.Data();
-      layer.addGeoJson({
+      mask = new ctx.gm.Data();
+      mask.addGeoJson({
         type: 'FeatureCollection',
         features: ggs.aid.countryMask(polys, (all.west + all.east) / 2),
       });
-      layer.setStyle(f => STYLES[f.getProperty('kind')]);
-      ctx.add(layer);
+      mask.setStyle(f => STYLES[f.getProperty('kind')]);
+      mask.setMap(attachedTo);
       const biggest = Math.max(...polys.map(([outer]) => area(outer)));
       const b = shapeOf(polys.filter(([outer]) => area(outer) >= VIEW_PIECE * biggest)).bounds;
       ctx.map.fitBounds({ south: b.south, north: b.north, west: wrap(b.west), east: wrap(b.east) }, 10);
@@ -46,7 +50,7 @@
       const ctx = mapCtx;
       ggs.aid.loadGeo().then(
         geo => {
-          if (ctx && country?.round === ggs.game.roundKey()) showCountry(ctx, geo);
+          if (ctx && attachedTo && country?.round === ggs.game.roundKey()) showCountry(ctx, geo);
         },
         () => ctx?.status("Couldn't load the country outlines"),
       );
@@ -60,9 +64,20 @@
         usesLocation: false,
         attach(ctx) {
           mapCtx = ctx;
+          attachedTo = ctx.map;
+          mask?.setMap(attachedTo);
+          return () => {
+            attachedTo = null;
+            mask?.setMap(null);
+          };
         },
         round() {
-          country = polys = null;
+          mask?.setMap(null);
+          country = polys = mask = null;
+        },
+        // after the guess the match note goes too
+        away(ctx) {
+          if (ggs.game.guessed()) ctx.note('');
         },
         click(latLng, ctx) {
           if (!country || !polys) return;

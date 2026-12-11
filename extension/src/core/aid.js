@@ -17,8 +17,10 @@
 //     name(ctx): the name on that note, when it isn't the script's own.
 //     lies: true for a 50% chance each round that ctx.loc is a made-up spot (Lying hints).
 //       Settings with `lies` (as Chaos mode's have) do the same.
-//     away(ctx): the guess map left the screen: the round is over, or it blinked. attach()'s
-//       cleanup has run; attach() runs again when it's back.
+//     away(ctx): the guess map left the screen (the round is over, or it blinked) or the player
+//       has guessed. attach()'s cleanup has run; attach() runs again when it's back. Anything
+//       that should only show while guessing (a mask over the map) goes in attach(), since
+//       shapes and ctx.add() overlays stay on for the results.
 //     stop(ctx): the script is about to stop. Its overlays are still on the map.
 // ctx: { cfg, map, loc (null until known), gm, rand(), pick(), add(spec), remove(overlay),
 //   note(text), status(text) }. rand() is a stream seeded by loc. pick() is seeded by the real
@@ -450,7 +452,9 @@
       const tick = setInterval(() => {
         const now = ggs.maps.findGuessMap();
         const key = ggs.game.roundKey();
-        if (!now) return mapGone();
+        // Guessed counts as gone: the results can show on this same map (and a duel's
+        // spectating brings it back), so attach()'s changes come off until the next round.
+        if (!now || ggs.game.guessed()) return mapGone();
         goneSince = 0;
         catchUp(now, key);
         hooks.tick?.(ctx);
