@@ -19,10 +19,6 @@
 }
 #guessBtn:hover:not(:disabled) { filter: brightness(1.07); }
 #guessBtn:disabled { filter: saturate(.55); opacity: .55; }
-/* Result card: right or wrong (shim.js), instead of "Your guess is in..." */
-.kicker.ok { color: #2b8a3e; font-weight: 800; }
-.kicker.bad { color: #c92a2a; font-weight: 800; }
-.kicker b { color: var(--ink); }
 html, body { height: 100%; overflow: hidden; }
 .wrap { max-width: none; height: 100%; padding: 10px; }
 .wrap > h1, .wrap > .sub, .hint, .side { display: none !important; }
@@ -57,17 +53,8 @@ html, body { height: 100%; overflow: hidden; }
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
-/* After the guess: the matched country a little bolder, and the round's real one in green when
-   it's a different country (shim.js). */
-#hl path, #realHl path { stroke-width: 2.5px; }
-#realHl path {
-  fill: rgba(43, 138, 62, .18);
-  stroke: #2b8a3e;
-  vector-effect: non-scaling-stroke;
-  stroke-linejoin: round;
-}
-#realHl path.pulse { animation: pulseReal 1.4s ease-in-out 2; }
-@keyframes pulseReal { 50% { stroke-width: 5px; fill: rgba(43, 138, 62, .32); } }
+/* After the guess: the matched country a little bolder. */
+#hl path { stroke-width: 2.5px; }
 #drawnHl path {
   fill: none;
   stroke: #1f2a44;

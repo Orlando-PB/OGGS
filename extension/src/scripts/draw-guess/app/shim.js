@@ -93,11 +93,8 @@
       case '/api/match': {
         const m = await matcher;
         const body = JSON.parse(opts.body);
-        if (answerCode) {
+        if (answerCode)
           body.bonus = { code: answerCode, points: BOOST, stretch: BOOST_STRETCH, near: NEAR, ...answerLL };
-          // for the right/wrong line on the result card
-          body.target = answerCode;
-        }
         const res = m.match(body);
         morphParts(res, body.strokes);
         return json(res);
@@ -327,13 +324,10 @@
     toParent({ ggs: 'ready' });
   });
 
-  // Whether this reveal's pin went down on GeoGuessr's map. The answer waits for it, and if it
-  // didn't, the board goes back to drawing with the pin where it was.
-  let placedOk = false;
+  // Whether this reveal's pin went down on GeoGuessr's map. If it didn't, the board goes back to
+  // drawing with the pin where it was.
   function onPlaced(ok) {
-    if (stage !== 'reveal') return;
-    placedOk = ok;
-    if (ok) return;
+    if (stage !== 'reveal' || ok) return;
     const pin = pinXY;
     backToDraw(false);
     pinXY = pin;
@@ -342,7 +336,7 @@
   }
 
   // GeoGuessr's Guess couldn't be pressed. The board's Guess comes back to try again with the
-  // same pin: the answer is on screen by now, so the guess mustn't change.
+  // same pin: the matched country is on screen by now, so the guess mustn't change.
   function onFailed() {
     if (stage !== 'reveal') return;
     const btn = document.getElementById('guessBtn');
@@ -453,7 +447,7 @@
     // after 'failed' the same button presses GeoGuessr's Guess again
     btn.onclick = () => (stage === 'reveal' ? retryGuess() : submitGuess());
     const layers = revealLayers();
-    runnersCard(layers.real);
+    runnersCard();
     revealExtras(layers);
     reportHeight();
 
@@ -579,32 +573,20 @@
     tip.classList.add('nudge');
   }
 
-  // answer: the correct spot, shown as the reveal zooms out to the map, a flag and a dashed line
-  // from the pin. By then the guess is on GeoGuessr's (hidden) map and can't change.
-  // real: when the drawing snapped to the wrong country, the round's real country is outlined in
-  // green next to the matched (blue) one, on top of it where they overlap.
-  // drawn: the drawing itself stays on the map as a dashed outline, where the morph started from.
+  // drawn: the drawing stays on the map as a dashed outline, where the morph started from.
+  // Nothing here shows the round's real spot or country: GeoGuessr's results do that.
   function revealLayers() {
-    const svg = () => document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    const answer = svg();
-    answer.setAttribute('visibility', 'hidden');
-    setHtml(answer, marks.answerSvg);
-    document.getElementById('map').append(answer);
-    const real = svg();
-    real.id = 'realHl';
-    const drawn = svg();
+    const drawn = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     drawn.id = 'drawnHl';
-    document.getElementById('zoomLayer').append(real, drawn);
+    document.getElementById('zoomLayer').append(drawn);
     const clear = () => {
-      answer.setAttribute('visibility', 'hidden');
       drawn.innerHTML = '';
-      real.innerHTML = '';
     };
-    return { answer, real, drawn, clear };
+    return { drawn, clear };
   }
 
   // Result card: runners-up (with how close they came) in place of the guess coordinates.
-  function runnersCard(realLayer) {
+  function runnersCard() {
     const coord = document.querySelector('.stats .coord');
     coord.className = 'runners';
     // app.js still writes rCoord
@@ -612,12 +594,6 @@
     const baseShowCard = showCard;
     showCard = (top, g) => {
       baseShowCard(top, g);
-      // Right or wrong, instead of "Your guess is in..." (the guess is locked in by now).
-      const kicker = document.querySelector('#reveal .kicker');
-      const [cls, html] = verdict(placedOk && matchData.target, top);
-      kicker.className = `kicker${cls}`;
-      setHtml(kicker, html);
-      realLayer.querySelector('path')?.classList.add('pulse');
       // a single-country map has nothing to compare against
       coord.hidden = matchData.results.length < 2;
       setHtml(
@@ -633,45 +609,15 @@
     };
   }
 
-  function verdict(target, top) {
-    if (!target) return ['', 'Your guess is in…'];
-    if (target.code === top.code) return [' ok', '✓ Correct country'];
-    return [' bad', `✗ Not quite. It was <b>${esc(target.name)}</b>`];
-  }
-
   function revealExtras(layers) {
     // reveal() works out the guess before its first await, so send it right away. The pin is
     // then on GeoGuessr's map even if the round runs out during the animation.
     const baseReveal = reveal;
     reveal = () => {
       layers.clear();
-      placedOk = false;
       const run = baseReveal();
       if (guess) toParent({ ggs: 'guess', guess });
       return run;
-    };
-
-    const toScreen = ({ lat, lng }) => T.apply(projection([lng, lat]));
-    const placeAnswer = () => {
-      if (!answerLL || !guess || layers.answer.getAttribute('visibility') === 'hidden') return;
-      marks.setAnswer(layers.answer, toScreen(guess), toScreen(answerLL));
-    };
-    // app.js's own 'zoom' listener updates T first
-    zoom.on('zoom.answer', placeAnswer);
-
-    // reveal() calls fitBox() once, for the zoom-out to the matched country. Widen that box to
-    // take in the correct spot (and the real country's outline, if different), and show the flag
-    // as the zoom starts.
-    const baseFitBox = fitBox;
-    fitBox = (box, screen, maxK) => {
-      if (stage === 'reveal' && placedOk && answerLL && guess) {
-        box = widenForAnswer(box, layers.real);
-        // keep everything above the result card, which covers roughly the bottom 36%
-        if (screen) screen = [screen[0], screen[1], screen[2], Math.min(screen[3], W * 0.58)];
-        layers.answer.setAttribute('visibility', 'visible');
-        placeAnswer();
-      }
-      return baseFitBox(box, screen, maxK);
     };
 
     const baseStartMorph = startMorph;
@@ -688,32 +634,6 @@
       clearError();
       return baseBackToDraw(...args);
     };
-  }
-
-  function widenForAnswer(box, realLayer) {
-    const [px, py] = projection([answerLL.lng, answerLL.lat]);
-    const m = Math.max(8, 0.1 * Math.max(box[2] - box[0], box[3] - box[1]));
-    const grow = ([x0, y0], [x1, y1]) => [
-      Math.min(box[0], x0),
-      Math.min(box[1], y0),
-      Math.max(box[2], x1),
-      Math.max(box[3], y1),
-    ];
-    box = grow([px - m, py - m], [px + m, py + m]);
-    const real = showReal(realLayer);
-    return real ? grow(real[0], real[1]) : box;
-  }
-
-  // Outlines the round's real country when the match was wrong; returns its bounds, or null.
-  function showReal(realLayer) {
-    const t = matchData?.target;
-    const polys = t && t.code !== matchData.results[0].code && geo[t.code];
-    if (!polys) return null;
-    // copied, as fixWinding reverses rings in place
-    const coordinates = polys.map(p => p.map(r => r.slice()));
-    const feat = fixWinding({ type: 'MultiPolygon', coordinates });
-    d3.select(realLayer).append('path').datum(feat).attr('d', geoPath);
-    return geoPath.bounds(feat);
   }
 
   // reveal() has just zoomed the map so the matched country sits on the drawing, so T.invert

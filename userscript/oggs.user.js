@@ -4975,7 +4975,7 @@ section.flat .status:empty { display: none; }
 
     const board = ggs.board({
       id: 'draw-guess',
-      // for the boost, and the flag on the right spot after the guess
+      // for the boost (the round's country gets a little extra leeway)
       answer: true,
       app: 'src/scripts/draw-guess/app/index.html',
       size: (roomW, roomH, boardH) => {
