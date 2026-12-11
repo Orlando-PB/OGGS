@@ -42,8 +42,9 @@
       ctx.map.fitBounds({ south: b.south, north: b.north, west: wrap(b.west), east: wrap(b.east) }, 10);
       showMatch(ctx);
     }
-    // The painting, the matched flag and the match, in the map's corner.
-    const showMatch = ctx => ctx.note(`${country.name}, ${country.score}% match`, country.pics);
+    // The painting, the matched flag and the match on the map. A small map shows only the name.
+    const showMatch = ctx =>
+      ctx.note(country.name, { pics: country.pics, extra: `, ${country.score}% match` });
 
     function matched(d) {
       country = {

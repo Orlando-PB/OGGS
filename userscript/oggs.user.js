@@ -3009,9 +3009,10 @@ section.flat .status:empty { display: none; }
 //       shapes and ctx.add() overlays stay on for the results.
 //     stop(ctx): the script is about to stop. Its overlays are still on the map.
 // ctx: { cfg, map, loc (null until known), gm, rand(), pick(), add(spec), remove(overlay),
-//   note(text, pic), status(text) }. rand() is a stream seeded by loc. pick() is seeded by the
-//   real round, so it's the same whether lying or not. note() puts a badge on the map ('' hides
-//   it), with optional small pictures (an image URL, or a list of them) before the text.
+//   note(text, { pics, extra }), status(text) }. rand() is a stream seeded by loc. pick() is
+//   seeded by the real round, so it's the same whether lying or not. note() puts a badge on the
+//   map ('' hides it); pics (image URLs) before the text and extra words after it show only
+//   while the map is big enough.
 // ggs.aid.hints[id] = { shapes(ctx), random(rand) -> cfg } lists the hint scripts for Lying
 // hints to pick from. ggs.aid also carries geo.js's geometry helpers (ggs.aid.distance etc).
 // The location is only used to draw an area it's inside, a distance, or to pick between the
@@ -3030,35 +3031,52 @@ section.flat .status:empty { display: none; }
     clickable: false,
     zIndex: 1,
   };
-  // Notes from every script stack in one corner of the map.
-  const NOTES_CSS =
-    'position:absolute;top:8px;left:8px;z-index:10;display:flex;flex-direction:column;' +
-    'align-items:flex-start;gap:6px;pointer-events:none;';
-  const NOTE_CSS =
-    `padding:4px 9px;border-radius:6px;background:${ggs.YELLOW};color:${ggs.INK};` +
-    'font:800 13px/1.2 system-ui,sans-serif;display:flex;align-items:center;gap:6px;';
-  const PIC_CSS = `width:30px;height:20px;outline:1px solid ${ggs.INK};`;
-  // The note's badge (made the first time), with its text and optional pictures before it.
-  function fillNote(el, text, pic) {
+  // Notes from every script stack at the top middle of the map, clear of GeoGuessr's zoom
+  // buttons. A note's `more` part (pictures before the text, words after it) folds away while
+  // the map is small, and opens smoothly as it grows on hover.
+  const NOTES_CSS = `
+    [data-ggs-notes] { position: absolute; top: 8px; left: 0; right: 0; z-index: 10; display: flex;
+      flex-direction: column; align-items: center; gap: 6px; pointer-events: none;
+      container-type: inline-size; }
+    [data-ggs-note] { display: flex; align-items: center; padding: 4px 9px; border-radius: 6px;
+      background: ${ggs.PAPER}; color: ${ggs.INK}; border: 1px solid ${ggs.INK}33;
+      font: 800 13px/1.2 system-ui, sans-serif; white-space: nowrap; }
+    [data-ggs-note][hidden] { display: none; }
+    [data-ggs-note] .ggs-more { display: inline-flex; align-items: center; gap: 6px; overflow: hidden;
+      max-width: 240px; opacity: 1; transition: max-width .25s ease, opacity .25s ease, margin .25s ease; }
+    [data-ggs-note] .ggs-more.pics { margin-right: 6px; }
+    [data-ggs-note] img { width: 30px; height: 20px; outline: 1px solid ${ggs.INK}; }
+    @container (max-width: 380px) {
+      [data-ggs-note] .ggs-more { max-width: 0; opacity: 0; margin: 0; }
+    }`;
+  let notesStyle = null;
+  // The note's badge (made the first time): its text, with { pics, extra } folding away on a
+  // small map.
+  function fillNote(el, text, { pics = [], extra = '' } = {}) {
     if (!el) {
       el = document.createElement('div');
-      el.style.cssText = NOTE_CSS;
+      el.dataset.ggsNote = '';
     }
     el.textContent = text;
-    for (const src of [pic ?? []].flat().reverse()) {
-      const img = Object.assign(document.createElement('img'), { src, alt: '' });
-      img.style.cssText = PIC_CSS;
-      el.prepend(img);
+    const part = cls => Object.assign(document.createElement('span'), { className: `ggs-more ${cls}` });
+    if (pics.length) {
+      const box = part('pics');
+      for (const src of pics) box.append(Object.assign(document.createElement('img'), { src, alt: '' }));
+      el.prepend(box);
     }
+    if (extra) el.append(Object.assign(part('extra'), { textContent: extra }));
     el.hidden = !text;
     return el;
   }
   function notesIn(div) {
+    if (!notesStyle?.isConnected) {
+      notesStyle = Object.assign(document.createElement('style'), { textContent: NOTES_CSS });
+      document.head.append(notesStyle);
+    }
     let box = div.querySelector(':scope > [data-ggs-notes]');
     if (!box) {
       box = document.createElement('div');
       box.dataset.ggsNotes = '';
-      box.style.cssText = NOTES_CSS;
       div.append(box);
     }
     return box;
@@ -3201,7 +3219,8 @@ section.flat .status:empty { display: none; }
       let listener = null;
       let zoomListener = null;
       let note = null;
-      let notePic = null;
+      let noteText = '';
+      let noteMore;
       let detach = null;
       // the map the guess map left, until it's back
       let left = null;
@@ -3243,10 +3262,11 @@ section.flat .status:empty { display: none; }
           o.setMap(null);
           extras = extras.filter(x => x !== o);
         },
-        note(text, pic) {
+        note(text, more) {
           if (stopped) return;
-          note = fillNote(note, text, pic);
-          notePic = pic;
+          note = fillNote(note, text, more);
+          noteText = text;
+          noteMore = more;
           if (text && map && note.parentNode?.parentNode !== map.getDiv()) notesIn(map.getDiv()).append(note);
         },
         status: text => ggs.status(id, text),
@@ -3315,7 +3335,7 @@ section.flat .status:empty { display: none; }
         zoomListener = gm().event.addListener(map, 'zoom_changed', rings);
         for (const o of extras) o.setMap(map);
         shapesKey = '';
-        if (note?.textContent) ctx.note(note.textContent, notePic);
+        if (noteText) ctx.note(noteText, noteMore);
         detach?.();
         detach = hooks.attach?.(ctx) ?? null;
       }
@@ -5081,8 +5101,9 @@ section.flat .status:empty { display: none; }
       ctx.map.fitBounds({ south: b.south, north: b.north, west: wrap(b.west), east: wrap(b.east) }, 10);
       showMatch(ctx);
     }
-    // The painting, the matched flag and the match, in the map's corner.
-    const showMatch = ctx => ctx.note(`${country.name}, ${country.score}% match`, country.pics);
+    // The painting, the matched flag and the match on the map. A small map shows only the name.
+    const showMatch = ctx =>
+      ctx.note(country.name, { pics: country.pics, extra: `, ${country.score}% match` });
 
     function matched(d) {
       country = {
