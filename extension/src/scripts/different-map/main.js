@@ -11,7 +11,7 @@
     let guess = null;
     // the map's width over height, from the board once it's drawn
     let aspect = 1.6;
-    const setup = c => ({ ggs: 'setup', era: Number(c.era) });
+    const setup = c => ({ ggs: 'setup', era: Number(c.era), borders: !!c.borders });
     const board = ggs.board({
       id: 'different-map',
       app: 'src/scripts/different-map/app/index.html',

@@ -7,7 +7,7 @@
 // is drawn through the same sample(), so what's drawn is exactly what's guessed.
 // Talks to the page only by postMessage. Up: 'ready', 'height', 'shape' { aspect } (the map's
 // width over height), 'pick' { guess } on each click (the page puts GeoGuessr's pin there) and
-// 'go' on Guess. Down: 'setup' { era } (index into eras.json), 'reset' each round, 'placed'
+// 'go' on Guess. Down: 'setup' { era (index into eras.json), borders }, 'reset' each round, 'placed'
 // { ok } after a pick, 'failed' when GeoGuessr's Guess couldn't be pressed, and 'pin'
 // { src, w, h }, GeoGuessr's own pin as a picture (core/pins.js).
 
@@ -116,8 +116,10 @@ const cellXY = ([lng, lat]) => [((lng + 180) / 360) * CW - 0.5, ((90 - lat) / 18
 const tip = () => `${current.label}. Click where you think you are`;
 
 // An era from the page's settings. A pin from another era means nothing here, so it goes.
-async function setup({ era }) {
-  if (era === wanted) return;
+async function setup({ era, borders: b }) {
+  const redraw = borders !== !!b;
+  borders = !!b;
+  if (era === wanted) return redraw && render();
   wanted = era;
   try {
     const [m] = await Promise.all([loadEra(era), countriesReady.then(c => (countries = c))]);

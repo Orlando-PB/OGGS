@@ -36,6 +36,9 @@ let settleTimer = 0;
 // the guess, in map coords
 // biome-ignore lint/style/useConst: set in app.js
 let pin = null;
+// today's borders and coasts drawn on the land, or only the coast of the world shown
+// biome-ignore lint/style/useConst: set in app.js
+let borders = false;
 
 // A map from app.js: its projection and sample(lng, lat) -> what's there (see sampleView).
 // Gives its aspect ratio.
@@ -70,6 +73,8 @@ function sampleView(w, h) {
 // Colours from the samples. A pixel whose right or lower neighbour is another country (or the
 // sea) is a border or coast.
 function paint(ids, w, h) {
+  // Without borders all land is one, so only that world's own coast is drawn.
+  if (!borders) ids = ids.map(k => (k && k !== OFF ? 1 : k));
   const img = new ImageData(w, h);
   const px = new Uint32Array(img.data.buffer);
   for (let i = 0; i < w * h; i++) {

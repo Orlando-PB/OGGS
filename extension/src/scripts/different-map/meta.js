@@ -49,6 +49,7 @@
           '50 million years from now',
         ],
       },
+      { key: 'borders', label: 'Show country outlines', type: 'checkbox', default: false },
     ],
   });
 })();
