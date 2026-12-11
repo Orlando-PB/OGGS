@@ -1,6 +1,6 @@
 # OGGS: Orlando's GeoGuessr Scripts
 
-> **Status:** v2.2.0, a small project maintained now and then. Live on the Chrome Web Store and as a script for Tampermonkey. Server (oggs.orlandopb.com: Minecraft world, stats card, userscript files) is FastAPI in Docker on the home Pi since 2026-12-05 (`server/`, deploy with `tools/deploy_server.sh`); it was PHP on IONOS before. Store uploads pending.
+> **Status:** v2.2.0, a small project maintained now and then. Live on the Chrome Web Store and as a script for Tampermonkey. Server (oggs.orlandopb.com: Minecraft world, Draw the flag's AI guess, stats card, userscript files) is FastAPI in Docker on the home Pi since 2026-12-05 (`server/`, deploy with `tools/deploy_server.sh`); it was PHP on IONOS before. Store uploads pending.
 >
 > **Tests:** `node --test tests/` (Node's built-in runner, no installs). Run it before every commit and release; it also fails if `userscript/oggs.user.js` wasn't rebuilt (`node tools/build.mjs`).
 
@@ -46,7 +46,7 @@ Adds a modifier lasting 30 seconds at set intervals.
 | Script | What it does |
 |---|---|
 | **Draw the country** | The guess map becomes a drawing board. Draw the country you think you're in and pin your spot. It snaps to the closest real country. |
-| **Draw the flag** | The guess map becomes a drawing board. Draw the flag, then click your spot in the outline of the country whose flag it matched. |
+| **Draw the flag** | The guess map becomes a drawing board. Draw the flag, then click your spot in the outline of the country whose flag it matched. With AI on, a quick AI guess helps read the painting. |
 | **Guess on Jack** | The guess map becomes a photo of JackSucksAtGeography. Every part of his face is a country (each tooth, his eyes, his ears...) and the background is the sea. Work out which is which and click. |
 | **Show latitude / Show longitude** | Shows the lat/long of the round's location. |
 | **Show area** | Shows an area around the round's location. |
@@ -101,6 +101,7 @@ Everything runs in your browser, and nothing about you or your GeoGuessr account
 
 - **Playing-now count:** while a GeoGuessr tab is open and on screen, an empty request goes to `oggs.orlandopb.com` every two minutes (none in competitive games). It carries no ID, settings or game data. Only the country is worked out from it.
 - **Minecraft world** (only when on): the panorama's id and size, a random per-install id and your code (if you entered one) go to `oggs.orlandopb.com`, which fetches the panorama and has it redrawn. The time, that id and your IP address are kept for two days for the daily limits.
+- **Draw the flag, AI** (on unless switched off): a 180x120 picture of the painted flag and the round's country name go to `oggs.orlandopb.com`, which asks OpenAI for three country codes. The time and a hash of your IP address are kept for two days for the daily limits.
 - **Radio mode** (only when on): the round's coordinates go to [radio-browser.info](https://www.radio-browser.info) to find stations, and the audio streams from each station's own server.
 - **GeoGuessr's own game data** is read with your existing session to know the game mode, map and round. It never leaves your browser.
 - **Userscript only:** the drawing boards, country outlines and sign reader are loaded from `oggs.orlandopb.com`.

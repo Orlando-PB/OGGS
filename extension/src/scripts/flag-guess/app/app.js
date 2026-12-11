@@ -4,14 +4,15 @@
 // up to the page (main.js), which puts it on GeoGuessr's hidden map and presses Guess.
 // Talks to the page only by postMessage. Up: 'ready', 'height', 'guess', 'done' after the zoom
 // out to the right spot, and 'retry' after 'failed'. Down: 'reset', 'answer', 'placed' { ok }
-// after 'guess', 'failed' when GeoGuessr's Guess couldn't be pressed, and 'strict' (guess must
-// go inside the matched country).
+// after 'guess', 'failed' when GeoGuessr's Guess couldn't be pressed, 'strict' (guess must
+// go inside the matched country) and 'ai' (the AI setting).
 // Suggested by @Dilbot447 on YouTube.
 // Part 5 of 5: the stages and the wiring. paint.js, match.js, map.js and raise.js come first.
 let stage = 'draw';
 let chosen = null;
 // the page sends the setting on start
 let strict = true;
+let ai = true;
 // the round's real spot
 let answerLL = null;
 
@@ -79,8 +80,10 @@ async function findCountry() {
     return;
   }
   if (run !== runId || stage !== 'draw') return;
-  const best = bestMatch();
-  await raise(best);
+  // The flag goes up while the AI thinks (at most AI_WAIT); the morph waits for the answer.
+  const picked = (ai ? aiPicks() : Promise.resolve([])).then(picks => bestMatch(ai, picks));
+  await raise(picked);
+  const best = await picked;
   if (run !== runId) return;
   choose(best);
   // the pole fades, uncovering the outline, then goes
@@ -161,6 +164,7 @@ window.addEventListener('message', e => {
   if (d.ggs === 'placed') placed(!!d.ok);
   if (d.ggs === 'failed' && stage === 'done') setStage('failed');
   if (d.ggs === 'strict') strict = !!d.on;
+  if (d.ggs === 'ai') ai = !!d.on;
   if (d.ggs === 'pin') marks.setPin(d, () => view && drawPick());
   if (d.ggs === 'answer') answerLL = typeof d.lat === 'number' ? { lat: d.lat, lng: d.lng } : null;
 });

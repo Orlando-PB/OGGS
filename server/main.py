@@ -1,6 +1,7 @@
 """oggs.orlandopb.com: the OGGS server, on the Pi behind the Cloudflare tunnel.
 
   /minecraft.php   the Minecraft world (minecraft.py)
+  /flag.php        Draw the flag's AI guess (flag.py)
   /ping.php        the empty heartbeat behind "playing now"
   /card.php        the live stats card (card.py)
   everything else  static files in PUBLIC for the userscript: boards, sign reader, the
@@ -21,6 +22,7 @@ from fastapi import BackgroundTasks, FastAPI, Request
 from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
+import flag
 import minecraft
 from card import Stats
 
@@ -83,6 +85,13 @@ async def minecraft_world(request: Request):
     if status == 200:
         count(request, "world" if "image" in body else "caps")
     return JSONResponse(body, status_code=status)
+
+
+@app.post("/flag.php")
+async def flag_guess(request: Request):
+    fields = dict(parse_qsl((await request.body()).decode(errors="replace")))
+    status, body = await flag.handle(fields, client_ip(request), DATA, CONFIG)
+    return JSONResponse(body, status_code=status, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/ping.php")

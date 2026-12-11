@@ -269,15 +269,63 @@ function closestSq(polys, lat, lng, k) {
   return d2;
 }
 
-// The country whose flag is closest to the painting.
-function bestMatch() {
+// With the AI setting on, the AI's first, second and third picks get these points on top, so
+// they outvote the lift (dev/tools/flag_bench.mjs: 94% right on the video's paintings, against
+// 68% for the plain match).
+const AI_LIFT = [0.15, 0.1, 0.05];
+
+// The country whose flag is closest to the painting. With the AI setting off it's the plain
+// match: no lift and no AI picks.
+function bestMatch(ai, picks = []) {
   const u = paperGrid();
-  const lifts = answerLL ? lift(answerLL) : {};
+  const lifts = ai && answerLL ? lift(answerLL) : {};
+  const extra = {};
+  picks.forEach((code, k) => {
+    extra[code] = Math.max(extra[code] ?? 0, AI_LIFT[k] ?? 0);
+  });
   let best = null;
   data.flags.forEach((f, i) => {
     const s = score(u, flagGrids[i]);
-    const lifted = s + (lifts[f.country ?? f.code] ?? 0);
+    const lifted = s + (lifts[f.country ?? f.code] ?? 0) + (extra[f.code] ?? 0);
     if (!best || lifted > best.lifted) best = { ...f, s, lifted };
   });
   return { ...best, score: Math.round(best.s * 100) };
+}
+
+// The AI guess (server/flag.py): the painting at 180x120 and the round's country name go to the
+// OGGS server, which asks OpenAI for three flag codes. Anything wrong, or no answer within
+// AI_WAIT, gives no picks, and the board goes on with its own match.
+const AI_URL = 'https://oggs.orlandopb.com/flag.php';
+const AI_WAIT = 3000;
+
+// The country the round's spot is in, from the outlines, or null.
+function roundCountry() {
+  if (!answerLL || !geo) return null;
+  const p = [answerLL.lng, answerLL.lat];
+  const hit = Object.entries(geo).find(([, polys]) =>
+    polys.some(([outer, ...holes]) => inside(p, outer) && !holes.some(h => inside(p, h))),
+  );
+  return hit ? (data.flags.find(f => f.code === hit[0])?.name ?? null) : null;
+}
+
+async function aiPicks() {
+  const small = document.createElement('canvas');
+  small.width = 180;
+  small.height = 120;
+  const sctx = small.getContext('2d');
+  sctx.imageSmoothingQuality = 'high';
+  sctx.drawImage(paper, 0, 0, small.width, small.height);
+  const body = new URLSearchParams({ image: small.toDataURL('image/png'), hint: roundCountry() ?? '' });
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), AI_WAIT);
+  try {
+    const r = await fetch(AI_URL, { method: 'POST', body, signal: stop.signal });
+    const j = await r.json();
+    const known = new Set(data.flags.map(f => f.code));
+    return Array.isArray(j.picks) ? j.picks.filter(c => known.has(c)) : [];
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(timer);
+  }
 }

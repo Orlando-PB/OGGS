@@ -20,10 +20,12 @@
       guessDelay: AUTO_GUESS_MS,
     });
     board.post({ ggs: 'strict', on: !!cfg.forceInside });
+    board.post({ ggs: 'ai', on: cfg.ai !== false });
 
     return {
       update(next) {
         if (!!next.forceInside !== !!cfg.forceInside) board.post({ ggs: 'strict', on: !!next.forceInside });
+        if ((next.ai !== false) !== (cfg.ai !== false)) board.post({ ggs: 'ai', on: next.ai !== false });
         cfg = next;
       },
       stop: board.stop,

@@ -16,6 +16,12 @@
         type: 'checkbox',
         default: true,
       },
+      {
+        key: 'ai',
+        label: 'AI',
+        type: 'checkbox',
+        default: true,
+      },
     ],
   });
 })();

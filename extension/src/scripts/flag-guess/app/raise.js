@@ -3,7 +3,8 @@ const pole = $('pole');
 const octx = pole.getContext('2d');
 // ms the flag waves for
 const WAVE = 3600;
-// the painting turns into the matched flag square by square, from 1.2 s for 1.4 s
+// the painting turns into the matched flag square by square, from 1.2 s (or once the match is
+// known, if later) for 1.4 s
 const MORPH_FROM = 1200;
 const MORPH_MS = 1400;
 const MORPH_COLS = 24;
@@ -131,9 +132,10 @@ pole.addEventListener('pointerdown', () => {
   skipRaise = true;
 });
 // The scene fades in with the painted flag already at the top of the pole. It starts still,
-// picks up the wind, then turns into the matched country's flag. A reset (runId, map.js) stops
-// it, even when its frames were held back while the board was hidden.
-function raise(best) {
+// picks up the wind, then turns into the matched country's flag once `picked` (a promise of the
+// match) has settled. A reset (runId, map.js) stops it, even when its frames were held back
+// while the board was hidden.
+function raise(picked) {
   const run = runId;
   // otherwise last round's flag would show for a frame
   octx.clearRect(0, 0, pole.width, pole.height);
@@ -147,9 +149,15 @@ function raise(best) {
   const fit = Math.min((W * 0.38) / PW, (H * 0.4) / PH);
   const fw = PW * fit;
   const fh = PH * fit;
-  const [sx, sy] = spriteAt(best.code);
   const order = [...Array(MORPH_COLS * MORPH_ROWS).keys()].sort(() => Math.random() - 0.5);
   const t0 = performance.now();
+  // the matched flag's place in the sprite, and when (ms into the raise) its morph starts
+  let target = null;
+  let morphFrom = MORPH_FROM;
+  picked.then(best => {
+    target = spriteAt(best.code);
+    morphFrom = Math.max(MORPH_FROM, performance.now() - t0);
+  });
   return new Promise(done => {
     const frame = now => {
       if (run !== runId) return done();
@@ -164,10 +172,11 @@ function raise(best) {
       octx.moveTo(poleX + 5, top);
       octx.lineTo(poleX + 5, ground - 30);
       octx.stroke();
-      const src = morph(order, sx, sy, ease(clamp01((t - MORPH_FROM) / MORPH_MS)));
+      const src = target ? morph(order, ...target, ease(clamp01((t - morphFrom) / MORPH_MS))) : paper;
       flag(src, poleX + 4, top, fw, fh, fh * 0.06 * ease(clamp01((t - 300) / 900)), secs);
       octx.globalAlpha = 1;
-      if (stage === 'raise' && !skipRaise && t < WAVE) requestAnimationFrame(frame);
+      if (stage === 'raise' && !skipRaise && (!target || t < WAVE + morphFrom - MORPH_FROM))
+        requestAnimationFrame(frame);
       else done();
     };
     requestAnimationFrame(frame);
