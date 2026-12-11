@@ -5271,7 +5271,7 @@ section.flat .status:empty { display: none; }
   globalThis.__ggs.registry.push({
     id: 'different-map',
     name: 'Different map',
-    description: 'Guess on the world as it once was.',
+    description: 'Guess on prehistoric Earth.',
     section: 'guessing',
     defaultEnabled: false,
     // one board over the guess map at a time; the others move, add or score pins on the real
