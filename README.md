@@ -1,8 +1,6 @@
 # OGGS: Orlando's GeoGuessr Scripts
 
-> **Status:** v2.2.0, a small project maintained now and then. Live on the Chrome Web Store and as a script for Tampermonkey. Server (oggs.orlandopb.com: Minecraft world, Draw the flag's AI guess, stats card, userscript files) is FastAPI in Docker on the home Pi since 2026-12-05 (`server/`, deploy with `tools/deploy_server.sh`); it was PHP on IONOS before. Store uploads pending.
->
-> **Tests:** `node --test tests/` (Node's built-in runner, no installs). Run it before every commit and release; it also fails if `userscript/oggs.user.js` wasn't rebuilt (`node tools/build.mjs`).
+> **Status:** v2.2.0
 
 A collection of modifiers for GeoGuessr.
 
@@ -13,7 +11,7 @@ A collection of modifiers for GeoGuessr.
 
 ## Videos
 
-Videos made with OGGS by JackSucksAtGeography, Jack & Oscar and zi8gzag (hover for titles):
+Videos made with OGGS by JackSucksAtGeography, Jack & Oscar and zi8gzag:
 
 <p>
 <a href="https://www.youtube.com/watch?v=BUMVsHcCU8E" title="Geoguessr but you have to draw the country you think it is (JackSucksAtGeography)"><img src="https://img.youtube.com/vi/BUMVsHcCU8E/mqdefault.jpg" width="160" alt="Geoguessr but you have to draw the country you think it is (JackSucksAtGeography)"></a>
