@@ -26,6 +26,13 @@
     return m;
   }
   const tileId = k => `${k.z}/${k.x}/${k.y}`;
+  // A panorama wraps round: at zoom z it is 2^z tiles across, so the last column's right-hand
+  // neighbour is column 0. Without this the gradient breaks into a hard seam where they meet.
+  const wrapX = (z, x) => {
+    const cols = 2 ** z;
+    return ((x % cols) + cols) % cols;
+  };
+  const neighbourId = (k, dx, dy) => `${k.z}/${wrapX(k.z, k.x + dx)}/${k.y + dy}`;
 
   // Draws the tile with its neighbours in a 3x3 grid, shrinks the grid to 3n x 3n cells, scales
   // it back up, blurs the creases between cells and keeps the middle tile. Missing neighbours
@@ -50,7 +57,7 @@
     g.clearRect(0, 0, grid.width, grid.height);
     for (let dy = -1; dy <= 1; dy++)
       for (let dx = -1; dx <= 1; dx++) {
-        const nb = dx || dy ? tiles.get(`${k.z}/${k.x + dx}/${k.y + dy}`) : null;
+        const nb = dx || dy ? tiles.get(neighbourId(k, dx, dy)) : null;
         const x = (dx + 1) * tw;
         const y = (dy + 1) * th;
         if (nb) g.drawImage(nb.src, x, y, tw, th);
@@ -113,7 +120,7 @@
     for (let dy = -1; dy <= 1; dy++)
       for (let dx = -1; dx <= 1; dx++) {
         if (!dx && !dy) continue;
-        const nk = { pano: k.pano, z: k.z, x: k.x + dx, y: k.y + dy };
+        const nk = { pano: k.pano, z: k.z, x: wrapX(k.z, k.x + dx), y: k.y + dy };
         if (tiles.has(tileId(nk))) dirty.set(`${k.pano}/${tileId(nk)}`, { k: nk, tiles });
       }
     clearTimeout(timer);
