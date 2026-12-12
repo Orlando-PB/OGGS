@@ -35,12 +35,14 @@ function setStage(s, tip = TIPS[s]) {
 }
 
 // The morph: the painting breaks into ever bigger blocks, the blocks take on the flag's colours,
-// then shrink down to the flag picture's own pixels. Only the canvas changes, not the painting
-// (px), and a new round's reset puts the painting back.
+// then shrink until the flag is sharp. Only the canvas changes, not the painting (px), and a new
+// round's reset puts the painting back.
 const MORPH_MS = 2200;
 const HOLD_MS = 300;
 // block size in the middle of the morph, in paper pixels
 const BIG = 24;
+// how long to wait for the matched flag's 480x320 picture before using the small one
+const PIC_WAIT = 500;
 const blockCanvas = document.createElement('canvas');
 function drawBlocks(src, part, size, alpha) {
   blockCanvas.width = Math.round(PW / size);
@@ -53,26 +55,48 @@ function drawBlocks(src, part, size, alpha) {
   pctx.drawImage(blockCanvas, 0, 0, PW, PH);
   pctx.globalAlpha = 1;
 }
+function drawSharp(flag) {
+  pctx.imageSmoothingEnabled = true;
+  pctx.imageSmoothingQuality = 'high';
+  pctx.drawImage(flag.src, ...flag.part, 0, 0, PW, PH);
+}
+// The matched flag as { src, part, w }: its own picture (flags/<code>.webp), or its 96x64 cell of
+// the sprite if that doesn't load in time.
+async function flagPicture(code) {
+  const pic = new Image();
+  pic.src = `flags/${code}.webp`;
+  const loaded = await Promise.race([
+    pic.decode().then(
+      () => true,
+      () => false,
+    ),
+    new Promise(r => setTimeout(r, PIC_WAIT, false)),
+  ]);
+  if (loaded) return { src: pic, part: [], w: pic.naturalWidth };
+  return { src: sprite, part: [...spriteAt(code), SPRITE_W, SPRITE_H], w: SPRITE_W };
+}
 // a hidden tab gets no animation frames, so it goes on by timer
 const nextFrame = () => new Promise(r => (document.hidden ? setTimeout(r, 16) : requestAnimationFrame(r)));
 const ease = t => t * t * (3 - 2 * t);
-function morphFrame(from, flagPart, p) {
-  const end = PW / SPRITE_W;
+function morphFrame(from, flag, p) {
+  if (p === 1) return drawSharp(flag);
+  const end = Math.max(1, PW / flag.w);
   const size = p < 0.5 ? BIG ** (2 * p) : BIG * (end / BIG) ** (2 * p - 1);
   const mix = ease(Math.min(1, Math.max(0, (p - 0.35) / 0.3)));
   if (mix < 1) drawBlocks(from, [], size, 1);
-  if (mix > 0) drawBlocks(sprite, flagPart, size, mix);
+  if (mix > 0) drawBlocks(flag.src, flag.part, size, mix);
 }
 // Resolves true once the flag has been up for HOLD_MS, false if a new round started meanwhile.
 async function morph(code, run) {
   if (!sprite.naturalWidth || matchMedia('(prefers-reduced-motion: reduce)').matches) return true;
+  const flag = await flagPicture(code);
+  if (run !== runId) return false;
   const from = Object.assign(document.createElement('canvas'), { width: PW, height: PH });
   from.getContext('2d').drawImage(paper, 0, 0);
-  const flagPart = [...spriteAt(code), SPRITE_W, SPRITE_H];
   const t0 = performance.now();
   for (;;) {
     const p = Math.min(1, (performance.now() - t0) / MORPH_MS);
-    morphFrame(from, flagPart, p);
+    morphFrame(from, flag, p);
     if (p === 1) break;
     await nextFrame();
     if (run !== runId) return false;
