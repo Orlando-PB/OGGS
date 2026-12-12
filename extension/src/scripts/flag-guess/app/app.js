@@ -37,7 +37,7 @@ function setStage(s, tip = TIPS[s]) {
 // The morph: the painting breaks into ever bigger blocks, the blocks take on the flag's colours,
 // then shrink down to the flag picture's own pixels. Only the canvas changes, not the painting
 // (px), and a new round's reset puts the painting back.
-const MORPH_MS = 700;
+const MORPH_MS = 2200;
 const HOLD_MS = 300;
 // block size in the middle of the morph, in paper pixels
 const BIG = 24;
