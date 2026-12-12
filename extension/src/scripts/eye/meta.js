@@ -3,6 +3,7 @@
     id: 'eye',
     name: 'Scream to look',
     description: 'Street View only opens when you make noise.',
+    keywords: ['shout', 'yell', 'microphone', 'volume'],
     section: 'misc',
     defaultEnabled: false,
     mic: true, // can't be switched on while the microphone is blocked

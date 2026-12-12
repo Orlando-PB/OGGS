@@ -3,6 +3,7 @@
     id: 'lat-band',
     name: 'Show latitude',
     description: 'Shows a band of latitude the round is in.',
+    keywords: ['equator', 'hemisphere', 'north south', 'tropics'],
     section: 'guessing',
     defaultEnabled: false,
     options: [

@@ -3,6 +3,7 @@
     id: 'ghana-tape',
     name: 'Ghana black tape',
     description: "Adds Ghana's black tape to new coverage.",
+    keywords: ['snorkel', 'car tape', 'meta', 'africa'],
     section: 'streetview',
     defaultEnabled: false,
     options: [

@@ -3,6 +3,7 @@
     id: 'compass',
     name: 'Compass lock',
     description: 'Stuck facing one direction.',
+    keywords: ['north', 'heading', 'bearing', 'fixed direction'],
     section: 'streetview',
     defaultEnabled: false,
     options: [

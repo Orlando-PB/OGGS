@@ -5,6 +5,7 @@
     id: 'panel',
     name: 'OGGS tab',
     description: 'Hide the OGGS tab bottom left; Alt+O (Option+O on a Mac) still opens the panel.',
+    keywords: ['shortcut', 'hotkey', 'panel', 'settings'],
     defaultEnabled: false,
     section: 'ui',
     group: 'ui',

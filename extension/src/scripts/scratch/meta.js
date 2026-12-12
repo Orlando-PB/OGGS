@@ -3,6 +3,7 @@
     id: 'scratch',
     name: 'Scratch card',
     description: 'Scratch away foil to see Street View.',
+    keywords: ['foil', 'reveal', 'lottery', 'scratchcard', 'ticket', 'rub'],
     section: 'streetview',
     defaultEnabled: false,
     options: [

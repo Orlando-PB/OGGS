@@ -4,6 +4,7 @@
     id: 'minecraft',
     name: 'Minecraft world',
     description: 'The round is redrawn in Minecraft.',
+    keywords: ['blocks', 'blocky', 'voxel', 'cubes', 'pixel art'],
     section: 'streetview',
     defaultEnabled: false,
     // each panorama costs a generation; No move can be unticked again

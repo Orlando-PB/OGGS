@@ -3,6 +3,7 @@
     id: 'gradient',
     name: 'Senegal gradient',
     description: 'Street View melts into a colour gradient.',
+    keywords: ['rainbow', 'fade', 'blur', 'smudge'],
     section: 'streetview',
     defaultEnabled: false,
     options: [

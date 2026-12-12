@@ -3,6 +3,7 @@
     id: 'different-map',
     name: 'Different map',
     description: 'Guess on prehistoric Earth.',
+    keywords: ['pangea', 'dinosaurs', 'ancient', 'continents', 'tectonic plates', 'supercontinent'],
     section: 'guessing',
     defaultEnabled: false,
     // one board over the guess map at a time; the others move, add or score pins on the real

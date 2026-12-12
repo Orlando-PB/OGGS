@@ -17,6 +17,7 @@
     id: 'chaos',
     name: 'Chaos',
     description: '',
+    keywords: ['random', 'shuffle', 'mix', 'surprise', 'roulette'],
     section: 'chaos',
     own: OWN,
     defaultEnabled: false,

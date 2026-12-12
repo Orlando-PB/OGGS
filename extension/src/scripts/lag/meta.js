@@ -3,6 +3,7 @@
     id: 'lag',
     name: 'Lag',
     description: 'A terrible connection.',
+    keywords: ['slow', 'laggy', 'latency', 'freeze', 'buffering', 'ping'],
     section: 'misc',
     defaultEnabled: false,
     options: [

@@ -3,6 +3,7 @@
     id: 'wobble',
     name: 'Wobbly pin',
     description: 'Your pin lands somewhere near where you click.',
+    keywords: ['shaky', 'jitter', 'drunk', 'imprecise', 'off target'],
     section: 'guessing',
     defaultEnabled: false,
     options: [

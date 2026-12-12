@@ -3,6 +3,7 @@
     id: 'flag-guess',
     name: 'Draw the flag',
     description: 'Paint the flag, then guess inside the country it matches.',
+    keywords: ['stripes', 'banner', 'vexillology', 'national flag', 'palette'],
     section: 'guessing',
     defaultEnabled: false,
     // one board over the guess map at a time, and one script greying out the map

@@ -3,6 +3,7 @@
     id: 'guesses',
     name: 'Extra guesses',
     description: 'Drop several pins; the closest one counts.',
+    keywords: ['multiple pins', 'many pins', 'second chance', 'retry'],
     section: 'guessing',
     defaultEnabled: false,
     // the boards hide the map, and wobble moves the pin after each click

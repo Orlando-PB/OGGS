@@ -3,6 +3,7 @@
     id: 'reverse',
     name: 'Inverted controls',
     description: 'Your controls go the wrong way.',
+    keywords: ['backwards', 'opposite', 'swapped', 'wasd', 'confusing'],
     section: 'controls',
     defaultEnabled: false,
     options: [

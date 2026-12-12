@@ -3,6 +3,7 @@
     id: 'spin',
     name: 'Spinning view',
     description: 'Street View slowly spins.',
+    keywords: ['rotate', 'dizzy', 'turning', 'carousel', 'merry go round'],
     section: 'streetview',
     defaultEnabled: false,
     options: [

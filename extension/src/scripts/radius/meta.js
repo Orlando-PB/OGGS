@@ -3,6 +3,7 @@
     id: 'radius',
     name: 'Show area',
     description: 'Shows an area the round is in.',
+    keywords: ['circle', 'ring', 'region', 'zone', 'nearby'],
     section: 'guessing',
     defaultEnabled: false,
     options: [

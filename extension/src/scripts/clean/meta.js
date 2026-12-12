@@ -3,6 +3,7 @@
     id: 'clean',
     name: 'Clean map',
     description: 'Hides map clutter and the logo.',
+    keywords: ['declutter', 'tidy', 'minimal', 'google'],
     defaultEnabled: false,
     section: 'ui',
     // the popup shows these boxes in one card with the OGGS tab's; on when any is ticked

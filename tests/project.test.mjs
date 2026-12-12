@@ -127,6 +127,28 @@ test('registry: defaults asked for', () => {
   for (const m of registry()) assert.equal(m.defaultEnabled, false, `${m.id} is on by default`);
 });
 
+// The settings search finds scripts by what they do, not only by name.
+test('search: keywords and descriptions find scripts, from the start of a word', () => {
+  const page = makePage().load(...CORE);
+  page.load(...pageScripts.filter(f => f.endsWith('/meta.js')), 'src/form-parts.js');
+  const reg = page.ggs.registry;
+  const { searchText, matches } = page.ggs.formParts;
+  const find = q => plain(reg.filter(m => matches(q, searchText(m))).map(m => m.id));
+  assert.deepEqual(find('pangea'), ['different-map']);
+  assert.deepEqual(find('PANG'), ['different-map']);
+  assert.deepEqual(find('voxel'), ['minecraft']);
+  assert.deepEqual(find('shuffle'), ['chaos']);
+  assert.deepEqual(find('hotkey'), ['panel']);
+  assert.deepEqual(find('lag'), ['lag'], 'a word start, so not Draw the flag');
+  for (const m of reg) {
+    assert.ok(m.keywords?.length >= 3 && m.keywords.length <= 6, `${m.id} needs 3 to 6 keywords`);
+    for (const k of m.keywords) {
+      assert.equal(k, k.toLowerCase(), `${m.id}: ${k}`);
+      assert.ok(find(k).length <= 2, `${m.id}: "${k}" finds ${find(k)}`);
+    }
+  }
+});
+
 // ---- the boards' iframe pages: classic scripts sharing one global scope ----
 
 const APPS = ['draw-guess', 'flag-guess', 'jack-guess', 'different-map'];

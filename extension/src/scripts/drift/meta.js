@@ -3,6 +3,7 @@
     id: 'drift',
     name: 'Drifting map',
     description: 'The guess map keeps sliding about.',
+    keywords: ['sliding', 'slippery', 'floating', 'moving map', 'ice'],
     section: 'guessing',
     defaultEnabled: false,
     excludes: ['draw-guess', 'flag-guess', 'jack-guess'],

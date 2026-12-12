@@ -3,6 +3,7 @@
     id: 'draw-guess',
     name: 'Draw the country',
     description: 'Draw the country instead of using the map.',
+    keywords: ['sketch', 'outline', 'shape', 'doodle', 'pencil'],
     section: 'guessing',
     defaultEnabled: false,
     // one board over the guess map at a time

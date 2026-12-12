@@ -3,6 +3,7 @@
     id: 'greyscale',
     name: 'Colour filter',
     description: 'Black and white, inverted, or one colour only.',
+    keywords: ['grayscale', 'monochrome', 'invert', 'tint', 'color'],
     section: 'streetview',
     defaultEnabled: false,
     options: [

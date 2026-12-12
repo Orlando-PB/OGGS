@@ -3,6 +3,7 @@
     id: 'lng-band',
     name: 'Show longitude',
     description: 'Shows a band of longitude the round is in.',
+    keywords: ['east west', 'meridian', 'time zone', 'greenwich'],
     section: 'guessing',
     defaultEnabled: false,
     options: [

@@ -33,7 +33,7 @@
   ggs.settingsForm = (container, { settings: initial, save }) => {
     let settings = initial;
     const { registry, config } = ggs;
-    const { flatHtml, scriptHtml, stops, searchBox } = ggs.formParts;
+    const { flatHtml, scriptHtml, stops, searchBox, searchText } = ggs.formParts;
     // hideable: options with a hideIn, hidden by game mode.
     const statusEls = {};
     const refreshers = [];
@@ -72,11 +72,8 @@
     };
     const byId = Object.fromEntries(registry.map(m => [m.id, m]));
 
-    // Search hides the cards whose name and description don't match.
-    const cardText = card =>
-      parts[card.dataset.id]
-        .map(m => `${m.name} ${m.description} ${m.flat ? m.options.map(o => o.label).join(' ') : ''}`)
-        .join(' ');
+    // Search hides a card when none of its scripts match.
+    const cardText = card => parts[card.dataset.id].map(searchText).join(' ');
     searchBox(container, registry, cardText);
 
     // One <details> per section that has scripts. Its summary counts the scripts that are on.

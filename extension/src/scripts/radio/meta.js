@@ -3,6 +3,7 @@
     id: 'radio',
     name: 'Radio mode',
     description: 'Hear a local radio station instead of Street View.',
+    keywords: ['audio', 'music', 'listen', 'songs', 'fm', 'broadcast'],
     section: 'misc',
     defaultEnabled: false,
     options: [

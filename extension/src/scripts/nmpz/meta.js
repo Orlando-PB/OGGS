@@ -3,6 +3,7 @@
     id: 'nmpz',
     name: 'Controls',
     description: 'No move, pan or zoom.',
+    keywords: ['nmpz', 'nm', 'nmz', 'locked', 'frozen'],
     defaultEnabled: false,
     section: 'controls',
     // the popup shows one unnamed card with a box per option; on when any is ticked

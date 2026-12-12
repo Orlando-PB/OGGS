@@ -3,6 +3,7 @@
     id: 'flip',
     name: 'Flipped view',
     description: 'Street View mirrored or upside down.',
+    keywords: ['mirror', 'upside down', 'reflection', 'rotated'],
     section: 'streetview',
     defaultEnabled: false,
     options: [

@@ -5,6 +5,8 @@
 //   ggs.formParts.stops(el, opt, value, pick(v)) -> { show(v) }: a slider with a label per
 //     stop. pick gets each value the user chooses, show() shows one set elsewhere.
 //   ggs.formParts.searchBox(container, registry, text(card)): the search box over the cards.
+//   ggs.formParts.searchText(meta): what the search looks in for one script.
+//   ggs.formParts.matches(q, text): whether text has a word starting with the query.
 (() => {
   globalThis.__ggs ??= {};
   const ggs = globalThis.__ggs;
@@ -154,6 +156,14 @@
     };
   }
 
+  // A script's name, description and keywords, plus a flat script's option labels (its
+  // buttons are all it shows). Chaos's effect labels stay out, or every search would find it.
+  const searchText = m =>
+    [m.name, m.description, ...(m.keywords ?? []), ...(m.flat ? m.options.map(o => o.label) : [])].join(' ');
+  // Matched from the start of a word, so "pang" finds Pangea but "lag" doesn't find Draw the flag.
+  const matches = (q, text) =>
+    new RegExp(`(^|[^a-z0-9])${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i').test(text);
+
   // A search box at the top of the form. It hides the cards whose text(card) doesn't match,
   // and opens the sections that still have some. The suggestions are the scripts' names.
   function searchBox(container, registry, text) {
@@ -190,10 +200,8 @@
       const q = box.value.trim().toLowerCase();
       const secs = [...container.querySelectorAll(':scope > .sec')];
       if (q && !openBefore) openBefore = secs.map(s => s.open);
-      // Matched from the start of a word, so "lag" finds Lag but not Draw the flag.
-      const words = new RegExp(`(^|[^a-z0-9])${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i');
       for (const card of container.querySelectorAll('.cards > section')) {
-        card.hidden = !!q && !words.test(text(card));
+        card.hidden = !!q && !matches(q, text(card));
       }
       showSections(secs, q);
       if (!q) openBefore = null;
@@ -204,5 +212,5 @@
     });
   }
 
-  ggs.formParts = { flatHtml, scriptHtml, stops, searchBox };
+  ggs.formParts = { flatHtml, scriptHtml, stops, searchBox, searchText, matches };
 })();

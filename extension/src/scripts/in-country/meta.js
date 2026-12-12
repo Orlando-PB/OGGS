@@ -65,6 +65,7 @@
     id: 'in-country',
     name: 'Guess in a country',
     description: 'The whole world is squashed into one country. Guess inside it.',
+    keywords: ['shrink', 'compressed', 'tiny world', 'mini world'],
     section: 'guessing',
     defaultEnabled: false,
     // the boards hide the map; the others move, add or score pins on the real world map, and

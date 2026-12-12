@@ -3,6 +3,7 @@
     id: 'distance',
     name: 'Show distance',
     description: 'Shows how far each pin is from the spot.',
+    keywords: ['km', 'miles', 'how far', 'measure', 'ruler'],
     section: 'guessing',
     defaultEnabled: false,
     options: [

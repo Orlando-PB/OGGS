@@ -3,6 +3,7 @@
     id: 'lying-signs',
     name: 'Lying signs',
     description: 'Rewrites the text on signs.',
+    keywords: ['language', 'gibberish', 'fake text', 'scrambled', 'writing'],
     section: 'streetview',
     defaultEnabled: false,
     options: [

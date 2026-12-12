@@ -4225,6 +4225,8 @@ section.flat .status:empty { display: none; }
 //   ggs.formParts.stops(el, opt, value, pick(v)) -> { show(v) }: a slider with a label per
 //     stop. pick gets each value the user chooses, show() shows one set elsewhere.
 //   ggs.formParts.searchBox(container, registry, text(card)): the search box over the cards.
+//   ggs.formParts.searchText(meta): what the search looks in for one script.
+//   ggs.formParts.matches(q, text): whether text has a word starting with the query.
 (() => {
   globalThis.__ggs ??= {};
   const ggs = globalThis.__ggs;
@@ -4374,6 +4376,14 @@ section.flat .status:empty { display: none; }
     };
   }
 
+  // A script's name, description and keywords, plus a flat script's option labels (its
+  // buttons are all it shows). Chaos's effect labels stay out, or every search would find it.
+  const searchText = m =>
+    [m.name, m.description, ...(m.keywords ?? []), ...(m.flat ? m.options.map(o => o.label) : [])].join(' ');
+  // Matched from the start of a word, so "pang" finds Pangea but "lag" doesn't find Draw the flag.
+  const matches = (q, text) =>
+    new RegExp(`(^|[^a-z0-9])${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i').test(text);
+
   // A search box at the top of the form. It hides the cards whose text(card) doesn't match,
   // and opens the sections that still have some. The suggestions are the scripts' names.
   function searchBox(container, registry, text) {
@@ -4410,10 +4420,8 @@ section.flat .status:empty { display: none; }
       const q = box.value.trim().toLowerCase();
       const secs = [...container.querySelectorAll(':scope > .sec')];
       if (q && !openBefore) openBefore = secs.map(s => s.open);
-      // Matched from the start of a word, so "lag" finds Lag but not Draw the flag.
-      const words = new RegExp(`(^|[^a-z0-9])${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i');
       for (const card of container.querySelectorAll('.cards > section')) {
-        card.hidden = !!q && !words.test(text(card));
+        card.hidden = !!q && !matches(q, text(card));
       }
       showSections(secs, q);
       if (!q) openBefore = null;
@@ -4424,7 +4432,7 @@ section.flat .status:empty { display: none; }
     });
   }
 
-  ggs.formParts = { flatHtml, scriptHtml, stops, searchBox };
+  ggs.formParts = { flatHtml, scriptHtml, stops, searchBox, searchText, matches };
 })();
 
 // ==================== src/form.js =================================================
@@ -4463,7 +4471,7 @@ section.flat .status:empty { display: none; }
   ggs.settingsForm = (container, { settings: initial, save }) => {
     let settings = initial;
     const { registry, config } = ggs;
-    const { flatHtml, scriptHtml, stops, searchBox } = ggs.formParts;
+    const { flatHtml, scriptHtml, stops, searchBox, searchText } = ggs.formParts;
     // hideable: options with a hideIn, hidden by game mode.
     const statusEls = {};
     const refreshers = [];
@@ -4502,11 +4510,8 @@ section.flat .status:empty { display: none; }
     };
     const byId = Object.fromEntries(registry.map(m => [m.id, m]));
 
-    // Search hides the cards whose name and description don't match.
-    const cardText = card =>
-      parts[card.dataset.id]
-        .map(m => `${m.name} ${m.description} ${m.flat ? m.options.map(o => o.label).join(' ') : ''}`)
-        .join(' ');
+    // Search hides a card when none of its scripts match.
+    const cardText = card => parts[card.dataset.id].map(searchText).join(' ');
     searchBox(container, registry, cardText);
 
     // One <details> per section that has scripts. Its summary counts the scripts that are on.
@@ -4857,6 +4862,7 @@ section.flat .status:empty { display: none; }
     id: 'nmpz',
     name: 'Controls',
     description: 'No move, pan or zoom.',
+    keywords: ['nmpz', 'nm', 'nmz', 'locked', 'frozen'],
     defaultEnabled: false,
     section: 'controls',
     // the popup shows one unnamed card with a box per option; on when any is ticked
@@ -4876,6 +4882,7 @@ section.flat .status:empty { display: none; }
     id: 'clean',
     name: 'Clean map',
     description: 'Hides map clutter and the logo.',
+    keywords: ['declutter', 'tidy', 'minimal', 'google'],
     defaultEnabled: false,
     section: 'ui',
     // the popup shows these boxes in one card with the OGGS tab's; on when any is ticked
@@ -4897,6 +4904,7 @@ section.flat .status:empty { display: none; }
     id: 'panel',
     name: 'OGGS tab',
     description: 'Hide the OGGS tab bottom left; Alt+O (Option+O on a Mac) still opens the panel.',
+    keywords: ['shortcut', 'hotkey', 'panel', 'settings'],
     defaultEnabled: false,
     section: 'ui',
     group: 'ui',
@@ -4936,6 +4944,7 @@ section.flat .status:empty { display: none; }
     id: 'draw-guess',
     name: 'Draw the country',
     description: 'Draw the country instead of using the map.',
+    keywords: ['sketch', 'outline', 'shape', 'doodle', 'pencil'],
     section: 'guessing',
     defaultEnabled: false,
     // one board over the guess map at a time
@@ -5033,6 +5042,7 @@ section.flat .status:empty { display: none; }
     id: 'flag-guess',
     name: 'Draw the flag',
     description: 'Paint the flag, then guess inside the country it matches.',
+    keywords: ['stripes', 'banner', 'vexillology', 'national flag', 'palette'],
     section: 'guessing',
     defaultEnabled: false,
     // one board over the guess map at a time, and one script greying out the map
@@ -5220,6 +5230,7 @@ section.flat .status:empty { display: none; }
     id: 'jack-guess',
     name: 'Guess on Jack',
     description: "The world is Jack's face. Click the country you think you're in.",
+    keywords: ['jacksucksatgeography', 'youtuber', 'face map', 'portrait'],
     section: 'guessing',
     defaultEnabled: false,
     // one board over the guess map at a time
@@ -5272,6 +5283,7 @@ section.flat .status:empty { display: none; }
     id: 'different-map',
     name: 'Different map',
     description: 'Guess on prehistoric Earth.',
+    keywords: ['pangea', 'dinosaurs', 'ancient', 'continents', 'tectonic plates', 'supercontinent'],
     section: 'guessing',
     defaultEnabled: false,
     // one board over the guess map at a time; the others move, add or score pins on the real
@@ -5368,6 +5380,7 @@ section.flat .status:empty { display: none; }
     id: 'lat-band',
     name: 'Show latitude',
     description: 'Shows a band of latitude the round is in.',
+    keywords: ['equator', 'hemisphere', 'north south', 'tropics'],
     section: 'guessing',
     defaultEnabled: false,
     options: [
@@ -5413,6 +5426,7 @@ section.flat .status:empty { display: none; }
     id: 'lng-band',
     name: 'Show longitude',
     description: 'Shows a band of longitude the round is in.',
+    keywords: ['east west', 'meridian', 'time zone', 'greenwich'],
     section: 'guessing',
     defaultEnabled: false,
     options: [
@@ -5456,6 +5470,7 @@ section.flat .status:empty { display: none; }
     id: 'radius',
     name: 'Show area',
     description: 'Shows an area the round is in.',
+    keywords: ['circle', 'ring', 'region', 'zone', 'nearby'],
     section: 'guessing',
     defaultEnabled: false,
     options: [
@@ -5570,6 +5585,7 @@ section.flat .status:empty { display: none; }
     id: 'guesses',
     name: 'Extra guesses',
     description: 'Drop several pins; the closest one counts.',
+    keywords: ['multiple pins', 'many pins', 'second chance', 'retry'],
     section: 'guessing',
     defaultEnabled: false,
     // the boards hide the map, and wobble moves the pin after each click
@@ -5721,6 +5737,7 @@ section.flat .status:empty { display: none; }
     id: 'distance',
     name: 'Show distance',
     description: 'Shows how far each pin is from the spot.',
+    keywords: ['km', 'miles', 'how far', 'measure', 'ruler'],
     section: 'guessing',
     defaultEnabled: false,
     options: [
@@ -5793,6 +5810,7 @@ section.flat .status:empty { display: none; }
     id: 'wobble',
     name: 'Wobbly pin',
     description: 'Your pin lands somewhere near where you click.',
+    keywords: ['shaky', 'jitter', 'drunk', 'imprecise', 'off target'],
     section: 'guessing',
     defaultEnabled: false,
     options: [
@@ -5847,6 +5865,7 @@ section.flat .status:empty { display: none; }
     id: 'liar',
     name: 'Terrible hints',
     description: 'A random hint each round that has a 50% chance to lie.',
+    keywords: ['lies', 'clues', 'bluff', 'misleading', 'trick'],
     section: 'guessing',
     defaultEnabled: false,
     options: [],
@@ -5880,6 +5899,7 @@ section.flat .status:empty { display: none; }
     id: 'ocean',
     name: 'Ocean only',
     description: 'You can only guess in the ocean.',
+    keywords: ['sea', 'water', 'boat', 'ship', 'coast'],
     section: 'guessing',
     defaultEnabled: false,
     // the boards guess through the button; extra pins and wobble put the guess back on land
@@ -6013,6 +6033,7 @@ section.flat .status:empty { display: none; }
     id: 'in-country',
     name: 'Guess in a country',
     description: 'The whole world is squashed into one country. Guess inside it.',
+    keywords: ['shrink', 'compressed', 'tiny world', 'mini world'],
     section: 'guessing',
     defaultEnabled: false,
     // the boards hide the map; the others move, add or score pins on the real world map, and
@@ -6533,6 +6554,7 @@ section.flat .status:empty { display: none; }
     id: 'blind',
     name: 'Blind map',
     description: 'The guess map goes blank.',
+    keywords: ['empty map', 'no labels', 'no borders', 'memory'],
     section: 'guessing',
     defaultEnabled: false,
     excludes: ['draw-guess', 'flag-guess', 'jack-guess', 'drift', 'in-country'],
@@ -6650,6 +6672,7 @@ section.flat .status:empty { display: none; }
     id: 'drift',
     name: 'Drifting map',
     description: 'The guess map keeps sliding about.',
+    keywords: ['sliding', 'slippery', 'floating', 'moving map', 'ice'],
     section: 'guessing',
     defaultEnabled: false,
     excludes: ['draw-guess', 'flag-guess', 'jack-guess'],
@@ -6755,6 +6778,7 @@ section.flat .status:empty { display: none; }
     id: 'radio',
     name: 'Radio mode',
     description: 'Hear a local radio station instead of Street View.',
+    keywords: ['audio', 'music', 'listen', 'songs', 'fm', 'broadcast'],
     section: 'misc',
     defaultEnabled: false,
     options: [
@@ -8016,6 +8040,7 @@ section.flat .status:empty { display: none; }
     id: 'ghana-tape',
     name: 'Ghana black tape',
     description: "Adds Ghana's black tape to new coverage.",
+    keywords: ['snorkel', 'car tape', 'meta', 'africa'],
     section: 'streetview',
     defaultEnabled: false,
     options: [
@@ -8333,6 +8358,7 @@ section.flat .status:empty { display: none; }
     id: 'lying-signs',
     name: 'Lying signs',
     description: 'Rewrites the text on signs.',
+    keywords: ['language', 'gibberish', 'fake text', 'scrambled', 'writing'],
     section: 'streetview',
     defaultEnabled: false,
     options: [
@@ -9896,6 +9922,7 @@ section.flat .status:empty { display: none; }
     id: 'minecraft',
     name: 'Minecraft world',
     description: 'The round is redrawn in Minecraft.',
+    keywords: ['blocks', 'blocky', 'voxel', 'cubes', 'pixel art'],
     section: 'streetview',
     defaultEnabled: false,
     // each panorama costs a generation; No move can be unticked again
@@ -9928,6 +9955,7 @@ section.flat .status:empty { display: none; }
     id: 'gradient',
     name: 'Senegal gradient',
     description: 'Street View melts into a colour gradient.',
+    keywords: ['rainbow', 'fade', 'blur', 'smudge'],
     section: 'streetview',
     defaultEnabled: false,
     options: [
@@ -10157,6 +10185,7 @@ section.flat .status:empty { display: none; }
     id: 'greyscale',
     name: 'Colour filter',
     description: 'Black and white, inverted, or one colour only.',
+    keywords: ['grayscale', 'monochrome', 'invert', 'tint', 'color'],
     section: 'streetview',
     defaultEnabled: false,
     options: [
@@ -10277,6 +10306,7 @@ section.flat .status:empty { display: none; }
     id: 'peek',
     name: 'Partial view',
     description: 'You only see part of Street View.',
+    keywords: ['keyhole', 'spotlight', 'tunnel vision', 'crop', 'letterbox'],
     section: 'streetview',
     defaultEnabled: false,
     options: [
@@ -10454,6 +10484,7 @@ section.flat .status:empty { display: none; }
     id: 'blank',
     name: 'Blank screen',
     description: 'Blacks out everything but the guess map.',
+    keywords: ['blackout', 'dark', 'no view', 'map only'],
     section: 'streetview',
     defaultEnabled: false,
     options: [],
@@ -10495,6 +10526,7 @@ section.flat .status:empty { display: none; }
     id: 'flip',
     name: 'Flipped view',
     description: 'Street View mirrored or upside down.',
+    keywords: ['mirror', 'upside down', 'reflection', 'rotated'],
     section: 'streetview',
     defaultEnabled: false,
     options: [
@@ -10538,6 +10570,7 @@ section.flat .status:empty { display: none; }
     id: 'spin',
     name: 'Spinning view',
     description: 'Street View slowly spins.',
+    keywords: ['rotate', 'dizzy', 'turning', 'carousel', 'merry go round'],
     section: 'streetview',
     defaultEnabled: false,
     options: [
@@ -10589,6 +10622,7 @@ section.flat .status:empty { display: none; }
     id: 'blink',
     name: 'Blink',
     description: 'Street View only shows for a moment.',
+    keywords: ['flash', 'glimpse', 'quick look', 'seconds'],
     section: 'streetview',
     defaultEnabled: false,
     options: [
@@ -10732,6 +10766,7 @@ section.flat .status:empty { display: none; }
     id: 'ascii',
     name: 'ASCII cam',
     description: 'Street View drawn in text characters.',
+    keywords: ['characters', 'letters', 'matrix', 'terminal', 'retro'],
     section: 'streetview',
     defaultEnabled: false,
     // they re-upload tiles later, past this filter
@@ -10888,6 +10923,7 @@ section.flat .status:empty { display: none; }
     id: 'compass',
     name: 'Compass lock',
     description: 'Stuck facing one direction.',
+    keywords: ['north', 'heading', 'bearing', 'fixed direction'],
     section: 'streetview',
     defaultEnabled: false,
     options: [
@@ -10928,6 +10964,7 @@ section.flat .status:empty { display: none; }
     id: 'eye',
     name: 'Scream to look',
     description: 'Street View only opens when you make noise.',
+    keywords: ['shout', 'yell', 'microphone', 'volume'],
     section: 'misc',
     defaultEnabled: false,
     mic: true, // can't be switched on while the microphone is blocked
@@ -11087,6 +11124,7 @@ section.flat .status:empty { display: none; }
     id: 'lag',
     name: 'Lag',
     description: 'A terrible connection.',
+    keywords: ['slow', 'laggy', 'latency', 'freeze', 'buffering', 'ping'],
     section: 'misc',
     defaultEnabled: false,
     options: [
@@ -11965,6 +12003,7 @@ section.flat .status:empty { display: none; }
     id: 'scratch',
     name: 'Scratch card',
     description: 'Scratch away foil to see Street View.',
+    keywords: ['foil', 'reveal', 'lottery', 'scratchcard', 'ticket', 'rub'],
     section: 'streetview',
     defaultEnabled: false,
     options: [
@@ -12197,6 +12236,7 @@ section.flat .status:empty { display: none; }
     id: 'reverse',
     name: 'Inverted controls',
     description: 'Your controls go the wrong way.',
+    keywords: ['backwards', 'opposite', 'swapped', 'wasd', 'confusing'],
     section: 'controls',
     defaultEnabled: false,
     options: [
@@ -12231,6 +12271,7 @@ section.flat .status:empty { display: none; }
     id: 'maxzoom',
     name: 'Max zoom',
     description: 'Street View stuck fully zoomed in.',
+    keywords: ['close up', 'magnify', 'zoomed', 'binoculars', 'telescope'],
     section: 'streetview',
     defaultEnabled: false,
     options: [],
@@ -12257,6 +12298,7 @@ section.flat .status:empty { display: none; }
     id: 'jammer',
     name: 'Speech jammer',
     description: 'Hear your own voice loud and a moment late. Wear headphones.',
+    keywords: ['echo', 'delay', 'stutter', 'feedback', 'daf'],
     section: 'misc',
     defaultEnabled: false,
     mic: true, // can't be switched on while the microphone is blocked
@@ -12434,6 +12476,7 @@ section.flat .status:empty { display: none; }
     id: 'chaos',
     name: 'Chaos',
     description: '',
+    keywords: ['random', 'shuffle', 'mix', 'surprise', 'roulette'],
     section: 'chaos',
     own: OWN,
     defaultEnabled: false,

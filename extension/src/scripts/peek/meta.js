@@ -3,6 +3,7 @@
     id: 'peek',
     name: 'Partial view',
     description: 'You only see part of Street View.',
+    keywords: ['keyhole', 'spotlight', 'tunnel vision', 'crop', 'letterbox'],
     section: 'streetview',
     defaultEnabled: false,
     options: [

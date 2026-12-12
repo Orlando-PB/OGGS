@@ -3,6 +3,7 @@
     id: 'blink',
     name: 'Blink',
     description: 'Street View only shows for a moment.',
+    keywords: ['flash', 'glimpse', 'quick look', 'seconds'],
     section: 'streetview',
     defaultEnabled: false,
     options: [
