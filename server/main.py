@@ -53,17 +53,48 @@ def count(request, kind):
         stats.record(kind, client_ip(request), request.headers.get("cf-ipcountry", ""))
 
 
+# The API (minecraft, flag, ping) is called by OGGS's page scripts on geoguessr.com and by the
+# flag board, which runs from the extension or, for the userscript, from this site.
+API = ("/minecraft.php", "/flag.php", "/ping.php")
+API_ORIGINS = ("https://www.geoguessr.com", "https://oggs.orlandopb.com")
+EXTENSION_ORIGINS = ("chrome-extension://", "moz-extension://")
+SECURITY = {
+    "Strict-Transport-Security": "max-age=31536000",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    # the boards are framed only by GeoGuessr (userscript) or this site
+    "Content-Security-Policy": "frame-ancestors 'self' https://www.geoguessr.com https://geoguessr.com; "
+    "object-src 'none'; base-uri 'self'",
+}
+
+
+def allowed_origin(origin):
+    return origin in API_ORIGINS or origin.startswith(EXTENSION_ORIGINS)
+
+
+def cors(request, response):
+    """The API answers only OGGS's own callers in a browser, so other sites can't spend its daily
+    limits through their visitors. Static files are public and cached by Cloudflare as one copy
+    for every caller, so they allow any origin, always sent."""
+    if request.url.path not in API:
+        response.headers["Access-Control-Allow-Origin"] = "*"
+        return
+    response.headers["Vary"] = "Origin"
+    origin = request.headers.get("origin", "")
+    if allowed_origin(origin):
+        response.headers["Access-Control-Allow-Origin"] = origin
+
+
 @app.middleware("http")
 async def headers(request: Request, call_next):
-    """Everything is fetched from geoguessr.com, so every answer allows any origin. Always sent,
-    not only when asked, because Cloudflare caches one copy for every caller."""
     if request.method == "OPTIONS":
         response = Response(status_code=204)
         response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
         response.headers["Access-Control-Allow-Headers"] = "Content-Type"
     else:
         response = await call_next(request)
-    response.headers["Access-Control-Allow-Origin"] = "*"
+    cors(request, response)
+    response.headers.update(SECURITY)
     path = request.url.path
     if response.status_code in (200, 304) and not path.endswith(".php"):
         # the boards and the sign reader are big and change rarely; the userscript is its own
