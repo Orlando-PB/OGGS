@@ -28,7 +28,10 @@ function setStage(s, tip = TIPS[s]) {
   stage = s;
   const drawing = s === 'draw';
   for (const id of ['drawBar', 'palette', 'drawGo']) $(id).hidden = !drawing;
-  $('scan').hidden = s !== 'match';
+  // Cloudflare can serve the userscript an older index.html without the scan line for a day
+  // after a deploy, so the board works without it.
+  const scan = $('scan');
+  if (scan) scan.hidden = s !== 'match';
   $('tip').classList.toggle('busy', s === 'match');
   $('tip').textContent = tip;
   if (drawing && data) show();
