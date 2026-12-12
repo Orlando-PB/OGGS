@@ -13,10 +13,18 @@ A collection of modifiers for GeoGuessr.
 
 ## Videos
 
+Videos made with OGGS:
+
 | | |
 |---|---|
-| [![Geoguessr but you have to draw the country you think it is](https://img.youtube.com/vi/BUMVsHcCU8E/hqdefault.jpg)](https://www.youtube.com/watch?v=BUMVsHcCU8E) | [![Draw the Country to make a Guess vs Jack](https://img.youtube.com/vi/LtJxtDYCelE/hqdefault.jpg)](https://www.youtube.com/watch?v=LtJxtDYCelE) |
-| **Geoguessr but you have to draw the country you think it is** by JackSucksAtGeography | **Draw the Country to make a Guess vs Jack** by zi8gzag |
+| [![Geoguessr but you have to draw the country you think it is](https://img.youtube.com/vi/BUMVsHcCU8E/hqdefault.jpg)](https://www.youtube.com/watch?v=BUMVsHcCU8E) | [![Geoguessr but we have to draw the flag first](https://img.youtube.com/vi/Az_SAEN0dE8/hqdefault.jpg)](https://www.youtube.com/watch?v=Az_SAEN0dE8) |
+| **Geoguessr but you have to draw the country you think it is** by JackSucksAtGeography | **Geoguessr but we have to draw the flag first** by JackSucksAtGeography |
+| [![Geoguessr but the Pro sees a Minecraft world](https://img.youtube.com/vi/6gkVRu2zdcY/hqdefault.jpg)](https://www.youtube.com/watch?v=6gkVRu2zdcY) | [![Geoguessr But the World Map is the UK](https://img.youtube.com/vi/KXQxe9fllSg/hqdefault.jpg)](https://www.youtube.com/watch?v=KXQxe9fllSg) |
+| **Geoguessr but the Pro sees a Minecraft world** by JackSucksAtGeography | **Geoguessr But the World Map is the UK** by Jack & Oscar |
+| [![Every Time Oscar Beats Jack the Blur Increases](https://img.youtube.com/vi/LM9tEPMpqG8/hqdefault.jpg)](https://www.youtube.com/watch?v=LM9tEPMpqG8) | [![Geoguessr 1v1 But All the Language is Fake](https://img.youtube.com/vi/wem4PycR7gE/hqdefault.jpg)](https://www.youtube.com/watch?v=wem4PycR7gE) |
+| **Every Time Oscar Beats Jack the Blur Increases** by Jack & Oscar | **Geoguessr 1v1 But All the Language is Fake** by zi8gzag |
+| [![Draw the Country to make a Guess vs Jack](https://img.youtube.com/vi/LtJxtDYCelE/hqdefault.jpg)](https://www.youtube.com/watch?v=LtJxtDYCelE) |  |
+| **Draw the Country to make a Guess vs Jack** by zi8gzag |  |
 
 ## Install
 
