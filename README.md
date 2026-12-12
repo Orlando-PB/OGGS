@@ -13,18 +13,17 @@ A collection of modifiers for GeoGuessr.
 
 ## Videos
 
-Videos made with OGGS:
+Videos made with OGGS by JackSucksAtGeography, Jack & Oscar and zi8gzag (hover for titles):
 
-| | |
-|---|---|
-| [![Geoguessr but you have to draw the country you think it is](https://img.youtube.com/vi/BUMVsHcCU8E/hqdefault.jpg)](https://www.youtube.com/watch?v=BUMVsHcCU8E) | [![Geoguessr but we have to draw the flag first](https://img.youtube.com/vi/Az_SAEN0dE8/hqdefault.jpg)](https://www.youtube.com/watch?v=Az_SAEN0dE8) |
-| **Geoguessr but you have to draw the country you think it is** by JackSucksAtGeography | **Geoguessr but we have to draw the flag first** by JackSucksAtGeography |
-| [![Geoguessr but the Pro sees a Minecraft world](https://img.youtube.com/vi/6gkVRu2zdcY/hqdefault.jpg)](https://www.youtube.com/watch?v=6gkVRu2zdcY) | [![Geoguessr But the World Map is the UK](https://img.youtube.com/vi/KXQxe9fllSg/hqdefault.jpg)](https://www.youtube.com/watch?v=KXQxe9fllSg) |
-| **Geoguessr but the Pro sees a Minecraft world** by JackSucksAtGeography | **Geoguessr But the World Map is the UK** by Jack & Oscar |
-| [![Every Time Oscar Beats Jack the Blur Increases](https://img.youtube.com/vi/LM9tEPMpqG8/hqdefault.jpg)](https://www.youtube.com/watch?v=LM9tEPMpqG8) | [![Geoguessr 1v1 But All the Language is Fake](https://img.youtube.com/vi/wem4PycR7gE/hqdefault.jpg)](https://www.youtube.com/watch?v=wem4PycR7gE) |
-| **Every Time Oscar Beats Jack the Blur Increases** by Jack & Oscar | **Geoguessr 1v1 But All the Language is Fake** by zi8gzag |
-| [![Draw the Country to make a Guess vs Jack](https://img.youtube.com/vi/LtJxtDYCelE/hqdefault.jpg)](https://www.youtube.com/watch?v=LtJxtDYCelE) |  |
-| **Draw the Country to make a Guess vs Jack** by zi8gzag |  |
+<p>
+<a href="https://www.youtube.com/watch?v=BUMVsHcCU8E" title="Geoguessr but you have to draw the country you think it is (JackSucksAtGeography)"><img src="https://img.youtube.com/vi/BUMVsHcCU8E/mqdefault.jpg" width="160" alt="Geoguessr but you have to draw the country you think it is (JackSucksAtGeography)"></a>
+<a href="https://www.youtube.com/watch?v=Az_SAEN0dE8" title="Geoguessr but we have to draw the flag first (JackSucksAtGeography)"><img src="https://img.youtube.com/vi/Az_SAEN0dE8/mqdefault.jpg" width="160" alt="Geoguessr but we have to draw the flag first (JackSucksAtGeography)"></a>
+<a href="https://www.youtube.com/watch?v=6gkVRu2zdcY" title="Geoguessr but the Pro sees a Minecraft world (JackSucksAtGeography)"><img src="https://img.youtube.com/vi/6gkVRu2zdcY/mqdefault.jpg" width="160" alt="Geoguessr but the Pro sees a Minecraft world (JackSucksAtGeography)"></a>
+<a href="https://www.youtube.com/watch?v=KXQxe9fllSg" title="Geoguessr But the World Map is the UK (Jack & Oscar)"><img src="https://img.youtube.com/vi/KXQxe9fllSg/mqdefault.jpg" width="160" alt="Geoguessr But the World Map is the UK (Jack & Oscar)"></a>
+<a href="https://www.youtube.com/watch?v=LM9tEPMpqG8" title="Every Time Oscar Beats Jack the Blur Increases (Jack & Oscar)"><img src="https://img.youtube.com/vi/LM9tEPMpqG8/mqdefault.jpg" width="160" alt="Every Time Oscar Beats Jack the Blur Increases (Jack & Oscar)"></a>
+<a href="https://www.youtube.com/watch?v=wem4PycR7gE" title="Geoguessr 1v1 But All the Language is Fake (zi8gzag)"><img src="https://img.youtube.com/vi/wem4PycR7gE/mqdefault.jpg" width="160" alt="Geoguessr 1v1 But All the Language is Fake (zi8gzag)"></a>
+<a href="https://www.youtube.com/watch?v=LtJxtDYCelE" title="Draw the Country to make a Guess vs Jack (zi8gzag)"><img src="https://img.youtube.com/vi/LtJxtDYCelE/mqdefault.jpg" width="160" alt="Draw the Country to make a Guess vs Jack (zi8gzag)"></a>
+</p>
 
 ## Install
 
